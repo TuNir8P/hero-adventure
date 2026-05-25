@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>วีรบุรุษผู้ถูกเลือก</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Sarabun:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --dark: #0a0806;
+    --dark2: #14100c;
+    --dark3: #1e1710;
+    --parchment: #f5e6c8;
+    --blood: #8b1a1a;
+    --blood-bright: #c0392b;
+    --mist: rgba(201,168,76,0.08);
+    --shadow: rgba(0,0,0,0.7);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--parchment);
+    font-family: 'Sarabun', serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(139,26,26,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(201,168,76,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 100%, rgba(20,16,12,0.9) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #game-container {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  .game-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+  }
+
+  .game-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(18px, 4vw, 26px);
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 30px rgba(201,168,76,0.4);
+    line-height: 1.4;
+  }
+
+  .game-subtitle {
+    font-size: 12px;
+    color: rgba(201,168,76,0.5);
+    margin-top: 6px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Stats bar */
+  #stats-bar {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 12px 18px;
+    background: rgba(14,10,6,0.8);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 2px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(245,230,200,0.7);
+  }
+
+  .stat-icon { color: var(--gold); font-size: 14px; }
+  .stat-val { color: var(--parchment); font-weight: 600; }
+
+  /* Scene area */
+  #scene {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .scene-location {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.5);
+    border-left: 2px solid var(--gold);
+    padding-left: 10px;
+    opacity: 0;
+    animation: fadeSlideIn 0.5s ease forwards;
+  }
+
+  /* Story text box */
+  .story-box {
+    background: rgba(14,10,6,0.85);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 2px;
+    padding: 28px 32px;
+    line-height: 1.9;
+    font-size: 16px;
+    position: relative;
+    opacity: 0;
+    animation: fadeSlideIn 0.6s ease 0.1s forwards;
+  }
+
+  .story-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 40px; height: 40px;
+    border-top: 2px solid var(--gold);
+    border-left: 2px solid var(--gold);
+    opacity: 0.4;
+  }
+
+  .story-box::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 40px; height: 40px;
+    border-bottom: 2px solid var(--gold);
+    border-right: 2px solid var(--gold);
+    opacity: 0.4;
+  }
+
+  .story-text { line-height: 1.9; }
+  .story-text p { margin-bottom: 12px; }
+  .story-text p:last-child { margin-bottom: 0; }
+
+  .story-text em {
+    color: var(--gold-light);
+    font-style: italic;
+    font-weight: 300;
+  }
+
+  .story-text strong {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* Choices */
+  .choices-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    opacity: 0;
+    animation: fadeSlideIn 0.6s ease 0.3s forwards;
+  }
+
+  .choice-label {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.4);
+    margin-bottom: 4px;
+  }
+
+  .choice-btn {
+    background: rgba(14,10,6,0.9);
+    border: 1px solid rgba(201,168,76,0.25);
+    color: var(--parchment);
+    padding: 14px 20px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Sarabun', serif;
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1.5;
+    border-radius: 2px;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice-btn::before {
+    content: '▶';
+    position: absolute;
+    left: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    font-size: 10px;
+    transition: left 0.25s ease;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.07);
+    padding-left: 32px;
+    color: var(--gold-light);
+  }
+
+  .choice-btn:hover::before { left: 14px; }
+
+  .choice-btn:active { transform: scale(0.99); }
+
+  .choice-btn.danger {
+    border-color: rgba(139,26,26,0.4);
+  }
+  .choice-btn.danger:hover {
+    border-color: var(--blood-bright);
+    background: rgba(139,26,26,0.1);
+    color: #e07070;
+  }
+
+  /* Image area */
+  .scene-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border: 1px solid rgba(201,168,76,0.15);
+    filter: sepia(30%) brightness(0.7);
+    border-radius: 2px;
+    opacity: 0;
+    animation: fadeSlideIn 0.5s ease 0s forwards;
+  }
+
+  /* Emoji illustration (fallback) */
+  .scene-art {
+    text-align: center;
+    font-size: 56px;
+    padding: 20px;
+    opacity: 0;
+    animation: fadeSlideIn 0.5s ease 0.05s forwards;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.3));
+    line-height: 1;
+  }
+
+  /* Special: HP bar */
+  .hp-bar-wrap {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: rgba(245,230,200,0.6);
+  }
+  .hp-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .hp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blood), var(--blood-bright));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* Ending screen */
+  .ending-box {
+    text-align: center;
+    padding: 40px 20px;
+    opacity: 0;
+    animation: fadeSlideIn 0.8s ease 0.2s forwards;
+  }
+
+  .ending-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(20px, 5vw, 32px);
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+
+  .ending-title.good { color: var(--gold); text-shadow: 0 0 40px rgba(201,168,76,0.5); }
+  .ending-title.bad { color: var(--blood-bright); text-shadow: 0 0 40px rgba(139,26,26,0.5); }
+  .ending-title.neutral { color: #aaa; }
+
+  .ending-desc {
+    font-size: 15px;
+    line-height: 1.9;
+    color: rgba(245,230,200,0.8);
+    max-width: 500px;
+    margin: 0 auto 32px;
+  }
+
+  .restart-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 12px 32px;
+    font-family: 'Sarabun', serif;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border-radius: 2px;
+  }
+  .restart-btn:hover {
+    background: var(--gold);
+    color: var(--dark);
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(201,168,76,0.2), transparent);
+    margin: 4px 0;
+  }
+
+  /* Notification */
+  .notif {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(14,10,6,0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 10px 18px;
+    font-size: 13px;
+    border-radius: 2px;
+    opacity: 0;
+    transform: translateX(20px);
+    transition: all 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .notif.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.85; }
+  }
+
+  .flicker { animation: flicker 3s ease-in-out infinite; }
+
+  /* Warning text inside story */
+  .warning-text {
+    color: #e07070 !important;
+    border-left: 2px solid var(--blood-bright);
+    padding: 6px 0 6px 12px;
+    margin: 8px 0 !important;
+    background: rgba(139,26,26,0.08);
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  /* Items bar */
+  #items-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    margin-bottom: 20px;
+    background: rgba(14,10,6,0.6);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 2px;
+    font-size: 20px;
+    min-height: 42px;
+  }
+  #items-bar::before {
+    content: 'กระเป๋า';
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.5);
+    margin-right: 8px;
+  }
+  #items-bar span {
+    cursor: help;
+    transition: transform 0.2s;
+  }
+  #items-bar span:hover { transform: scale(1.2); }
+
+  /* Music control button */
+  .music-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: rgba(14,10,6,0.92);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    z-index: 50;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .music-btn:hover {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.12);
+    transform: scale(1.05);
+  }
+  .music-btn.muted {
+    opacity: 0.45;
+    color: rgba(201,168,76,0.6);
+  }
+  .music-btn.playing::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    opacity: 0.4;
+    animation: pulse 2.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.15); opacity: 0; }
+  }
+
+  /* Progress dots */
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.2);
+    transition: background 0.3s;
+  }
+  .dot.active { background: var(--gold); }
+</style>
+</head>
+<body>
+
+<button id="music-toggle" class="music-btn" title="คลิกเพื่อเริ่ม/หยุดเพลง (M)">🔊</button>
+
+<div id="game-container">
+  <div class="game-header">
+    <div class="game-title flicker">⚔️ วีรบุรุษผู้ถูกเลือก ⚔️</div>
+    <div class="game-subtitle">A Thai Interactive Adventure</div>
+  </div>
+
+  <div id="stats-bar">
+    <div class="stat-item">
+      <span class="stat-icon">⚔️</span>
+      <span>พลังชีวิต:</span>
+      <span class="stat-val" id="stat-hp">100</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-icon">✨</span>
+      <span>เกียรติยศ:</span>
+      <span class="stat-val" id="stat-honor">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-icon">💰</span>
+      <span>ทอง:</span>
+      <span class="stat-val" id="stat-gold">0</span>
+    </div>
+    <div class="stat-item" style="margin-left:auto">
+      <span class="stat-icon">📖</span>
+      <span id="stat-chapter">บทที่ 1</span>
+    </div>
+  </div>
+
+  <div id="items-bar"></div>
+
+  <div id="scene"></div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+// ==================== PROCEDURAL MUSIC (Web Audio API) ====================
+// สังเคราะห์เสียงในตัว — ไม่ต้องมีไฟล์เพลงภายนอก
+const music = (() => {
+  let ctx = null;
+  let master = null;
+  let activeNodes = [];
+  let activeTimers = [];
+  let currentTrack = null;
+  let muted = false;
+  const TARGET_VOL = 0.16;
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    // Lowpass filter เพื่อทำให้เสียงนุ่มขึ้น
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 3500;
+    filter.Q.value = 0.5;
+    master.connect(filter);
+    filter.connect(ctx.destination);
+  }
+
+  function stopAll() {
+    activeNodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch(e){} });
+    activeNodes = [];
+    activeTimers.forEach(t => clearInterval(t));
+    activeTimers = [];
+  }
+
+  function fadeTo(target, time) {
+    if (!master || !ctx) return;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(target, now + (time || 1));
+  }
+
+  function note(freq, when, duration, opts) {
+    if (!ctx) return;
+    opts = opts || {};
+    const type = opts.type || 'triangle';
+    const vol = opts.vol != null ? opts.vol : 0.08;
+    const attack = opts.attack != null ? opts.attack : 0.1;
+    const release = opts.release != null ? opts.release : 0.3;
+    const detune = opts.detune || 0;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+    const t = ctx.currentTime + when;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    const sustainEnd = Math.max(t + attack + 0.01, t + duration - release);
+    g.gain.setValueAtTime(vol, sustainEnd);
+    g.gain.linearRampToValueAtTime(0, t + duration);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t);
+    osc.stop(t + duration + 0.1);
+    activeNodes.push(osc, g);
+  }
+
+  function noiseBurst(when, duration, opts) {
+    if (!ctx) return;
+    opts = opts || {};
+    const vol = opts.vol || 0.04;
+    const freq = opts.freq || 1000;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.value = freq;
+    filt.Q.value = 2;
+    src.buffer = buf;
+    const t = ctx.currentTime + when;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    src.connect(filt); filt.connect(g); g.connect(master);
+    src.start(t);
+    src.stop(t + duration + 0.1);
+    activeNodes.push(src, g, filt);
+  }
+
+  function loop(interval, fn) {
+    fn();
+    const id = setInterval(() => { if (ctx && ctx.state === 'running') fn(); }, interval);
+    activeTimers.push(id);
+  }
+
+  // ===== 7 เพลง =====
+  const tracks = {
+    // บทที่ 1 — ราชธานี (A minor, ช้า สง่างาม)
+    chapter1: () => {
+      const bass = [110, 130.81, 146.83, 110];
+      const harm = [261.63, 329.63, 392, 261.63];
+      let i = 0;
+      loop(4200, () => {
+        const idx = i++ % bass.length;
+        note(bass[idx], 0, 4.5, { type: 'sine', vol: 0.13, attack: 1.2, release: 1.5 });
+        note(bass[idx] * 2, 0.4, 4, { type: 'triangle', vol: 0.05, attack: 1.5, release: 1, detune: 4 });
+        note(harm[idx], 1.5, 2.5, { type: 'sine', vol: 0.04, attack: 1, release: 1 });
+      });
+    },
+
+    // บทที่ 2 — ป่าต้องห้าม (drone + ระฆังลึกลับ)
+    chapter2: () => {
+      const high = [392, 466.16, 523.25, 587.33, 698.46];
+      loop(9000, () => {
+        note(98, 0, 9, { type: 'sine', vol: 0.12, attack: 2.5, release: 2.5 });
+        note(146.83, 0.5, 8, { type: 'sine', vol: 0.06, attack: 2.5, release: 2, detune: 5 });
+      });
+      loop(1900, () => {
+        if (Math.random() > 0.4) {
+          const f = high[Math.floor(Math.random() * high.length)];
+          note(f, Math.random() * 0.4, 1.4, { type: 'triangle', vol: 0.05, attack: 0.4, release: 0.7 });
+        }
+      });
+    },
+
+    // บทที่ 3 — ปราสาท (ต่ำ มืด ขัดเสียงเล็กน้อย)
+    chapter3: () => {
+      const bass = [73.42, 77.78];
+      let i = 0;
+      loop(3800, () => {
+        const b = bass[i++ % 2];
+        note(b, 0, 4.2, { type: 'sawtooth', vol: 0.09, attack: 0.5, release: 1 });
+        note(b * 1.005, 0, 4.2, { type: 'sawtooth', vol: 0.05, attack: 0.5, release: 1, detune: 8 });
+        note(b * 4, 1, 0.5, { type: 'sine', vol: 0.04, attack: 0.1, release: 0.3 });
+        if (Math.random() > 0.55) {
+          noiseBurst(2 + Math.random(), 1.5, { vol: 0.025, freq: 180 });
+        }
+      });
+    },
+
+    // ฉากต่อสู้ — เร่ง รุนแรง มี percussion
+    battle: () => {
+      const bass = [82.41, 82.41, 98.00, 87.31];
+      const lead = [659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25, 783.99];
+      let bi = 0, li = 0;
+      loop(450, () => {
+        const b = bass[bi++ % bass.length];
+        note(b, 0, 0.4, { type: 'sawtooth', vol: 0.11, attack: 0.01, release: 0.05 });
+        note(b * 2, 0, 0.35, { type: 'square', vol: 0.035, attack: 0.01, release: 0.05 });
+      });
+      loop(225, () => {
+        if (Math.random() > 0.25) {
+          const l = lead[li++ % lead.length];
+          note(l, 0, 0.2, { type: 'square', vol: 0.045, attack: 0.005, release: 0.05 });
+        }
+      });
+      loop(900, () => { noiseBurst(0, 0.07, { vol: 0.055, freq: 4500 }); });
+    },
+
+    // ตอนจบดี — major rising
+    ending_good: () => {
+      const arp = [130.81, 164.81, 196.00, 261.63, 329.63, 392.00];
+      loop(6500, () => {
+        arp.forEach((f, idx) => {
+          note(f, idx * 0.35, 5.5 - idx * 0.2, {
+            type: idx < 3 ? 'triangle' : 'sine',
+            vol: 0.08, attack: 0.4 + idx * 0.1, release: 1.2
+          });
+        });
+      });
+    },
+
+    // ตอนจบไม่ดี — minor descending
+    ending_bad: () => {
+      const seq = [293.66, 261.63, 233.08, 220.00];
+      let i = 0;
+      loop(5800, () => {
+        const f = seq[i++ % seq.length];
+        note(f / 2, 0, 5.5, { type: 'sine', vol: 0.13, attack: 1.8, release: 2 });
+        note(f, 1, 4, { type: 'triangle', vol: 0.06, attack: 1.2, release: 1.5 });
+        note(f * 1.5, 2.5, 2.5, { type: 'sine', vol: 0.03, attack: 0.8, release: 1 });
+      });
+    },
+
+    // ตอนจบกลาง — sus chord ลอย
+    ending_neutral: () => {
+      const sus = [196.00, 261.63, 349.23, 392.00];
+      loop(5200, () => {
+        sus.forEach((f, idx) => {
+          note(f, idx * 0.6, 4.8, { type: 'sine', vol: 0.07, attack: 1.2, release: 1.5 });
+        });
+      });
+    },
+  };
+
+  function playTrack(name) {
+    // ถ้าเพลงเดิม + context รันอยู่ → ข้าม
+    if (name === currentTrack && ctx && ctx.state === 'running') return;
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    fadeTo(0, 0.5);
+    setTimeout(() => {
+      stopAll();
+      currentTrack = name;
+      if (tracks[name]) tracks[name]();
+      if (!muted) fadeTo(TARGET_VOL, 1.4);
+    }, 600);
+  }
+
+  function setMuted(m) {
+    muted = m;
+    if (master) fadeTo(m ? 0 : TARGET_VOL, 0.5);
+  }
+
+  function isMuted() { return muted; }
+  function isReady() { return ctx !== null; }
+
+  return { playTrack, setMuted, isMuted, isReady, init };
+})();
+
+// ฉากที่ใช้เพลงต่อสู้
+const BATTLE_SCENES = new Set([
+  'dragon_tower', 'dragon_talk', 'dragon_distrust',
+  'dragon_battle', 'dragon_victory', 'dragon_reckless', 'dragon_with_antidote',
+  'dragon_moonstone', 'dragon_feather', 'dragon_legend_victory',
+  'dragon_battle_after_letter', 'dragon_letter_reveal', 'dragon_mercy_kill',
+  'snake_battle', 'snake_scare', 'moonstone_fight',
+  'unarmed_charge', 'bold_enter'
+]);
+
+function getTrackFor(scene, sceneId) {
+  if (scene.isEnding) return 'ending_' + scene.endingType;
+  if (BATTLE_SCENES.has(sceneId)) return 'battle';
+  return 'chapter' + (scene.chapter || 1);
+}
+
+function updateMusicBtn() {
+  const btn = document.getElementById('music-toggle');
+  if (!btn) return;
+  const muted = music.isMuted();
+  btn.textContent = muted ? '🔇' : '🔊';
+  btn.classList.toggle('muted', muted);
+  btn.classList.toggle('playing', !muted && music.isReady());
+}
+
+// ==================== GAME STATE ====================
+const initialState = {
+  hp: 100,
+  honor: 0,
+  gold: 0,
+  hasWeapon: false,        // ดาบ — จำเป็นต่อการสู้กับมังกร
+  hasMap: false,           // แผนที่ — ช่วยไม่ให้หลงป่า
+  hasAntidote: false,      // ยาแก้พิษ — ช่วยรอดในการต่อสู้
+  knowsWeakness: false,    // รู้จุดอ่อนมังกร — จำเป็นต่อชัยชนะ
+  lilyWithYou: false,      // ลิลิเป็นเพื่อนร่วมทาง — ช่วยตอนสุดท้าย
+  savedTraveler: false,    // ช่วยคนเดินทาง — ส่งผลต่อ honor
+  // ---- 3 สิ่งวิเศษตามตำนาน ----
+  hasMoonstone: false,     // 🌙 หินดวงจันทร์ — แสงจันทร์ทำให้มังกรอ่อนแอ
+  hasFeather: false,       // 🪶 ขนนกฟีนิกซ์ — ไฟศักดิ์สิทธิ์ผ่านเกราะมังกร
+  hasLetter: false,        // 📜 จดหมายลับ — ความจริงที่เปลี่ยนใจมังกร
+  knowsLegend: false,      // ได้ฟังตำนาน 3 สิ่งจากพ่อมด
+  chapter: 1,
+};
+let state = { ...initialState };
+
+// ==================== SCENES ====================
+// แต่ละ choice สามารถมี:
+//   - condition: (s) => bool   → แสดงเฉพาะเมื่อเงื่อนไขเป็นจริง
+//   - effect: { ... }           → ผลที่เกิดเมื่อเลือก
+//   - next: 'sceneId' | (s) => 'sceneId'  → ฉากถัดไป (อาจคำนวณจาก state)
+const scenes = {
+
+  // ============================================================
+  // บทที่ 1: ราชธานีอันเดอร์แฮม
+  // ============================================================
+  start: {
+    chapter: 1,
+    location: '🏰 ราชธานีอันเดอร์แฮม',
+    art: '📜',
+    text: `<p>กลางดึกสงัด ตรากษัตริย์ประทับลงบนโต๊ะอย่างหนัก ท่ามกลางเปลวเทียนริบหรี่ที่ใกล้ดับ</p>
+           <p><em>"เจ้าหน้าที่ทุกคนหนีหมดแล้ว... อัศวินตายในยุทธการครั้งก่อน ยังเหลือแต่เจ้า"</em></p>
+           <p>ราชาแห่งอันเดอร์แฮมทอดสายตาหมดแรงมาที่คุณ — ทหารธรรมดาเกรด C ที่ถูกลืมอยู่ในเวรยาม</p>
+           <p><strong>เจ้าหญิงอาราเบลลา</strong> ถูกมังกรปีศาจ <strong>โวรัคซ์</strong> ลักพาตัวไปเมื่อรุ่งเช้า ปราสาทของมันอยู่ห่างออกไปสามวันเดินเท้าข้าม<strong>ป่าต้องห้าม</strong></p>
+           <p><em>"ทองห้าร้อยชั่ง... และมือของเจ้าหญิง — ถ้าเจ้ารอด"</em></p>`,
+    choices: [
+      { text: '⚔️ รับภารกิจ — "ข้าพระองค์จะไป!"', next: 'armory', effect: { honor: 5 } },
+      { text: '💰 ต่อรอง — "ขอทองล่วงหน้าครึ่งหนึ่งก่อน"', next: 'negotiate_quest', effect: { gold: 50, honor: -3 } },
+      { text: '🚪 ปฏิเสธ — "ผมแค่คนเฝ้าประตูนะครับ..."', next: 'refuse_quest' },
+    ]
+  },
+
+  armory: {
+    chapter: 1,
+    location: '🏰 คลังอาวุธ',
+    art: '⚔️',
+    text: `<p>ราชาพยักหน้าอย่างโล่งอก พาคุณไปที่คลังอาวุธ บนชั้นวางมีของเหลือเพียงสองชิ้น</p>
+           <p>🗡️ <strong>ดาบกิ้งก่าโบราณ</strong> — เกล็ดแกะสลักลวดลายประหลาด เล่ากันว่าสามารถผ่าเกล็ดมังกรได้</p>
+           <p>🗺️ <strong>แผนที่หนังสัตว์</strong> — ขีดเส้นทางผ่านป่าต้องห้าม พร้อมจุดอันตรายที่ต้องเลี่ยง</p>
+           <p><em>"เลือกได้ชิ้นเดียว เวลาน้อย เจ้าหญิงคงไม่รอเรานาน"</em> ราชาพูดสั้น</p>
+           <p class="warning-text">⚠️ การเลือกครั้งนี้จะส่งผลตลอดเส้นทาง</p>`,
+    choices: [
+      { text: '🗡️ หยิบดาบกิ้งก่า — "อาวุธสำคัญกว่า"', next: 'forest_entrance', effect: { hasWeapon: true, honor: 3 } },
+      { text: '🗺️ หยิบแผนที่ — "รู้เส้นทางสำคัญกว่า"', next: 'forest_entrance', effect: { hasMap: true } },
+    ]
+  },
+
+  negotiate_quest: {
+    chapter: 1,
+    location: '🏰 ราชธานี',
+    art: '💰',
+    text: `<p>ราชาขมวดคิ้ว... แล้วก็หัวเราะแห้งๆ ในแววตามีความผิดหวัง</p>
+           <p><em>"เจ้าคนนี้... ฉลาดดี แต่ข้าหวังให้เจ้ามีหัวใจมากกว่านี้"</em></p>
+           <p>ท่านโยนถุงเหรียญให้ คุณรับไว้ได้ <strong>ทอง 50 ชั่ง</strong> แล้วเดินไปที่คลังอาวุธเอง</p>
+           <p>มีดาบกับแผนที่วางอยู่บนชั้น — ราชาบอกว่าให้หยิบได้ชิ้นเดียว... <em>แต่ท่านไม่ได้ตามมาดู</em></p>`,
+    choices: [
+      { text: '🗡️🗺️ ขโมยทั้งสอง — "ใครจะรู้?"', next: 'forest_entrance', effect: { hasWeapon: true, hasMap: true, honor: -15 } },
+      { text: '🗡️ หยิบแค่ดาบ — ทำตามกติกา', next: 'forest_entrance', effect: { hasWeapon: true, honor: 5 } },
+      { text: '🗺️ หยิบแค่แผนที่ — ทำตามกติกา', next: 'forest_entrance', effect: { hasMap: true, honor: 5 } },
+    ]
+  },
+
+  refuse_quest: {
+    chapter: 1,
+    location: '🏰 ราชธานี',
+    art: '😰',
+    text: `<p>ราชาจ้องคุณเงียบอยู่นาน... นานมากจนน่าอึดอัด</p>
+           <p><em>"เจ้าเห็นหน้าเจ้าหญิงตั้งแต่นางเกิด เลี้ยงมากับข้าวในครัวด้วยซ้ำ"</em></p>
+           <p>ท่านพูดเบาๆ แต่หนักมาก</p>
+           <p>คุณนึกถึงเจ้าหญิงอาราเบลลาที่เคยแอบเอาข้าวต้มมาให้ตอนคุณเฝ้าประตูในคืนฝนตก... ใจคุณสั่น</p>`,
+    choices: [
+      { text: '💪 เปลี่ยนใจ — "ข้าพระองค์ไป" (มือเปล่า)', next: 'forest_entrance', effect: { honor: 2 } },
+      { text: '😔 ยืนยันปฏิเสธ — "ผมไม่ใช่วีรบุรุษ"', next: 'ending_coward' },
+    ]
+  },
+
+  // ============================================================
+  // บทที่ 2: ป่าต้องห้าม
+  // ============================================================
+  forest_entrance: {
+    chapter: 2,
+    location: '🌲 ชายป่าต้องห้าม',
+    art: '🌲',
+    text: (s) => `<p>ป่าต้องห้ามมืดสนิทแม้กลางวัน ต้นไม้ยักษ์บดบังท้องฟ้าจนมองไม่เห็นดวงอาทิตย์</p>
+           ${!s.hasWeapon && !s.hasMap ? '<p class="warning-text">⚠️ คุณเข้าป่ามือเปล่า ไม่มีอาวุธ ไม่มีแผนที่...</p>' : ''}
+           <p>เพิ่งเดินเข้าป่าได้ไม่นาน ก็ได้ยินเสียงกรีดร้อง — <strong>ชายร่างเล็กในชุดนักเดินทาง</strong> ถูกหมาป่ายักษ์ตัวหนึ่งไล่ขึ้นต้นไม้</p>
+           <p><em>"ช่วยด้วยยยย!"</em></p>`,
+    choices: [
+      { text: '⚔️ ช่วยทันที — ฟาดหมาป่า', condition: (s) => s.hasWeapon, next: 'save_traveler_armed', effect: { hp: -10, honor: 10, savedTraveler: true } },
+      { text: '✊ ช่วยมือเปล่า — เสี่ยงตาย', condition: (s) => !s.hasWeapon, next: 'save_traveler_unarmed', effect: { hp: -30, honor: 15, savedTraveler: true } },
+      { text: '📣 ตะโกนขู่หมาป่า', next: 'scare_wolf', effect: { hp: -5 } },
+      { text: '🤫 ซ่อนดู — ไม่อยากเสี่ยง', next: 'ignore_traveler', effect: { honor: -10 } },
+    ]
+  },
+
+  save_traveler_armed: {
+    chapter: 2,
+    location: '🌲 ใต้ต้นโอ๊กยักษ์',
+    art: '🐺',
+    text: `<p>คุณพุ่งเข้าหาหมาป่า — มันหันมาขู่ก่อนกระโดดใส่ แต่ดาบคุณตอบโต้ได้ทัน</p>
+           <p>หมาป่าล่าถอย หางหดเลือดอาบ คุณ<strong>บาดเจ็บที่แขนซ้าย</strong> แต่ชายร่างเล็กลงมาจากต้นไม้ได้ปลอดภัย</p>
+           <p>เขาถอดหมวกกว้าง — เป็น<strong>สาวน้อยอายุสิบหก</strong> ชื่อ <strong>ลิลิ นักเดินป่า</strong></p>
+           <p><em>"ขอบคุณ! ฉันกำลังตามหามังกรโวรัคซ์เหมือนกัน — มันลักพาตัวพ่อฉันไปปีที่แล้ว ฉันรู้ทางในป่านี้ดี"</em></p>`,
+    choices: [
+      { text: '🤝 ชวนเดินด้วยกัน — "สองคนดีกว่าคนเดียว"', next: 'forest_path', effect: { honor: 5, lilyWithYou: true } },
+      { text: '🚶 ส่ายหัว — "อันตรายเกินไปสำหรับเธอ"', next: 'forest_path', effect: { honor: -3 } },
+    ]
+  },
+
+  save_traveler_unarmed: {
+    chapter: 2,
+    location: '🌲 ใต้ต้นโอ๊กยักษ์',
+    art: '💢',
+    text: `<p>คุณคว้าก้อนหินวิ่งเข้าหาหมาป่า — มันงับแขนคุณจนเลือดอาบ คุณตะลุมบอนกับมันจนสุดท้ายมันเจ็บและวิ่งหนีไป</p>
+           <p>แต่<strong>คุณบาดเจ็บหนักมาก</strong> เลือดไหลไม่หยุด</p>
+           <p>สาวน้อยลงมาจากต้นไม้ — เธอชื่อ <strong>ลิลิ นักเดินป่า</strong> รีบควักสมุนไพรจากเป้มาพันแผลให้คุณ</p>
+           <p><em>"คุณช่วยฉันด้วยมือเปล่า... ฉันเป็นหนี้คุณ ฉันจะตามไปด้วย แล้วช่วยทุกอย่างที่ทำได้"</em></p>`,
+    choices: [
+      { text: '🤝 ขอบคุณ — "ไปด้วยกัน"', next: 'forest_path', effect: { honor: 5, lilyWithYou: true, hp: 10 } },
+    ]
+  },
+
+  scare_wolf: {
+    chapter: 2,
+    location: '🌲 ใต้ต้นโอ๊กยักษ์',
+    art: '📣',
+    text: `<p>คุณตะโกนสุดเสียง กระทืบเท้า ขว้างก้อนหินใส่หมาป่า</p>
+           <p>มันตกใจ... แล้วก็วิ่งเข้าหาคุณแทน! คุณวิ่งหนีจนหมาป่าเหนื่อยและเลิกไล่</p>
+           <p>กลับมาที่ต้นไม้ — สาวน้อยลงมา ชื่อ <strong>ลิลิ</strong></p>
+           <p><em>"เจ็บไหม? ฉันชื่อลิลิ ตามหามังกรตัวเดียวกันกับนาย — ไปด้วยกันไหม?"</em></p>`,
+    choices: [
+      { text: '🤝 ตกลง — เดินด้วยกัน', next: 'forest_path', effect: { honor: 5, lilyWithYou: true } },
+      { text: '🚶 ขอโทษและเดินคนเดียว', next: 'forest_path' },
+    ]
+  },
+
+  ignore_traveler: {
+    chapter: 2,
+    location: '🌲 ป่าต้องห้าม',
+    art: '😶',
+    text: `<p>คุณซ่อนอยู่หลังพุ่มไม้ มองดูชายคนนั้นดิ้นรน...</p>
+           <p>สักพักหมาป่าก็เบื่อและวิ่งไปเอง ชายคนนั้นไต่ลงมาจากต้นไม้ มองมาทางคุณตรงๆ — <em>เขารู้ว่าคุณซ่อนอยู่</em></p>
+           <p>แต่ไม่พูดอะไร แค่สะพายเป้เดินจากไปทิศตรงข้าม</p>
+           <p>คุณเดินต่อคนเดียว ความรู้สึกผิดติดตามมาทุกย่างก้าว...</p>`,
+    choices: [
+      { text: '🌲 เดินต่อ', next: 'forest_path' },
+    ]
+  },
+
+  // ---- เส้นทางในป่า — branch ตามไอเทม ----
+  forest_path: {
+    chapter: 2,
+    location: '🌲 ลึกเข้าไปในป่า',
+    art: (s) => s.hasMap ? '🗺️' : (s.lilyWithYou ? '🌿' : '🌫️'),
+    text: (s) => {
+      if (s.hasMap) {
+        return `<p>คุณกางแผนที่หนังสัตว์ออก เส้นทางชัดเจน — เลี่ยงหนองน้ำพิษทางตะวันออก เลี่ยงโพรงมังกรน้อยทางทิศเหนือ</p>
+                ${s.lilyWithYou ? '<p>ลิลิเดินไปพร้อมคุณ คอยเก็บสมุนไพรระหว่างทาง</p>' : '<p>คุณเดินคนเดียวอย่างมั่นใจ</p>'}
+                <p>กลางทาง ตามที่แผนที่ระบุ มี <strong>บ้านร้างปรักหักพัง</strong> มีเสียงไออ่อนๆ จากในบ้าน</p>`;
+      }
+      if (s.lilyWithYou) {
+        return `<p>ลิลิเดินนำหน้า เธอจำต้นไม้ทุกต้นได้ — <em>"ทางซ้ายมีหนองน้ำพิษ ทางขวาเป็นโพรงงูยักษ์ ตามฉันมา"</em></p>
+                <p>เธอพาคุณผ่านป่าได้อย่างปลอดภัย แม้จะใช้เวลาสองวัน</p>
+                <p>วันที่สามเจอ <strong>บ้านร้างปรักหักพัง</strong> มีเสียงไออ่อนๆ จากในบ้าน</p>`;
+      }
+      // ไม่มีแผนที่ ไม่มีลิลิ → หลงป่า
+      return `<p class="warning-text">⚠️ ไม่มีแผนที่ ไม่มีไกด์ — คุณเดินวนซ้ำที่เดิมสามครั้ง</p>
+              <p>วันแรกคุณเดินไปทิศที่คิดว่าถูก แต่กลางคืนตื่นมาเห็นดาวเหนือ... <em>คุณเดินผิดทาง 90 องศาตลอดวัน</em></p>
+              <p>เสบียงร่อยหรอ น้ำหมด คุณพยายามดื่มน้ำจากลำธาร — มันมีรสประหลาด ปวดท้องอย่างรุนแรง</p>
+              <p>ตอนนี้คุณ<strong>หลงจริงๆ</strong> ไม่รู้ว่าตะวันออกอยู่ทิศไหน</p>`;
+    },
+    choices: (s) => {
+      if (s.hasMap || s.lilyWithYou) {
+        return [
+          { text: '🚪 เข้าไปดูในบ้าน', next: 'mysterious_house' },
+          { text: '⚠️ เดินผ่าน — ระวังกับดัก', next: 'forest_trap' },
+        ];
+      }
+      // หลงป่า — เลือกผิดได้
+      return [
+        { text: '🌳 ปีนต้นไม้สูงดูทิศ', next: 'lost_climb_tree', effect: { hp: -15 } },
+        { text: '🏃 เดินตามสัญชาตญาณต่อ', next: 'lost_deep', effect: { hp: -25 } },
+        { text: '💧 ตามลำธารหวังเจอชุมชน', next: 'lost_river', effect: { hp: -10 } },
+      ];
+    }
+  },
+
+  // ---- กรณีหลงป่า ----
+  lost_climb_tree: {
+    chapter: 2,
+    location: '🌲 ยอดไม้สูง',
+    art: '🌳',
+    text: `<p>คุณปีนต้นไม้สูงด้วยความยากลำบาก กิ่งไม้บาดมือ แต่ในที่สุดก็เห็นวิว</p>
+           <p>ไกลออกไปทางทิศตะวันตก — <strong>ควันบางๆ ลอยขึ้นจากบ้านในป่า</strong></p>
+           <p>คุณรีบลงและมุ่งหน้าไปทางนั้น เจอ<strong>บ้านร้างปรักหักพัง</strong></p>`,
+    choices: [
+      { text: '🚪 เข้าไปดู', next: 'mysterious_house' },
+    ]
+  },
+
+  lost_deep: {
+    chapter: 2,
+    location: '🌫️ ลึกในป่ามืด',
+    art: '💀',
+    text: `<p>คุณเดินวนต่อไปอีกห้าวัน เสบียงหมด พิษน้ำเริ่มลุกลาม</p>
+           <p>คุณสะดุดล้มลง ใบหน้าจมในใบไม้แห้ง... <em>มันเงียบสงบจริงๆ</em></p>
+           <p>ครั้งสุดท้ายที่คุณคิด คือใบหน้าเจ้าหญิงที่กำลังรอคุณ...</p>`,
+    choices: [
+      { text: '⚰️ ดูตอนจบ', next: 'ending_lost_forest' },
+    ]
+  },
+
+  lost_river: {
+    chapter: 2,
+    location: '💧 ลำธารป่า',
+    art: '💧',
+    text: `<p>คุณตามลำธารลงเรื่อยๆ น้ำใส แต่ก็ยังหลงอยู่ดี</p>
+           <p>ในที่สุดลำธารไหลออกป่า — แต่ไปออก<strong>ผิดด้าน</strong> ไกลจากปราสาทมังกรไปมาก</p>
+           <p>คุณต้องเดินอ้อมอีก<strong>สองวัน</strong> เพื่อกลับมาทางที่ถูก — เหนื่อยมาก หิวมาก</p>
+           <p>ในที่สุดมาถึง <strong>เชิงเขาสีดำ</strong> เห็นปราสาทมังกร แต่ไม่ได้แวะเจอใครเลย</p>`,
+    choices: [
+      { text: '⛰️ เดินต่อไปที่ปราสาท', next: 'castle_gates', effect: { hp: -15 } },
+    ]
+  },
+
+  // ---- ฉากบ้านพ่อมด — สำคัญสำหรับ knowsWeakness + อาจได้ดาบ ----
+  mysterious_house: {
+    chapter: 2,
+    location: '🏚️ บ้านร้างในป่า',
+    art: '🧙',
+    text: `<p>ภายในบ้านมีชายแก่นอนซมอยู่บนเปล — ผิวเขียวคล้ำเหมือนถูกพิษ</p>
+           <p><em>"เจ้ามาช่วยข้า..."</em> เขากระซิบ <em>"ถูกมังกรกัดเมื่อสามวันก่อน... มีแค่ <strong>ดอกไฟป่า</strong> ที่ฆ่าพิษได้ อยู่ในถ้ำหินแดงทางทิศตะวันตก..."</em></p>
+           <p>คุณเห็นกล่องไม้ใต้เปล มีลวดลายเวทมนตร์ — น่าจะเป็นของพ่อมด</p>`,
+    choices: [
+      { text: '🌺 ไปหาดอกไฟป่า — ช่วยชีวิตเขา', next: 'save_elder', effect: { hp: -5 } },
+      { text: '📦 รีบไปทำภารกิจ — เปิดกล่องดูก่อน', next: 'steal_box', effect: { honor: -15 } },
+      { text: '🏃 ออกไปเลย — ไม่มีเวลา', next: 'castle_gates', effect: { honor: -5 } },
+    ]
+  },
+
+  save_elder: {
+    chapter: 2,
+    location: '🌺 ถ้ำหินแดง',
+    art: '🌺',
+    text: (s) => `<p>คุณหาดอกไฟป่าได้ภายในครึ่งชั่วโมง ${s.lilyWithYou ? '(ลิลิช่วยจำพืช)' : ''} นำยาไปให้ชายแก่</p>
+           <p>สีผิวเขาค่อยๆ กลับมาเป็นปกติ เขาลุกขึ้นนั่งและยิ้ม</p>
+           <p><em>"ข้าคือ <strong>พ่อมดเฒ่าอัลเดอริน</strong> ถูกโวรัคซ์สาปไว้ ขอบคุณเจ้า"</em></p>
+           <p>เขาเปิดกล่องไม้ ควักของออกมาให้คุณ:</p>
+           <p>💰 <strong>ทอง 50 ชั่ง</strong></p>
+           <p>🧪 <strong>ยาแก้พิษมังกร</strong> — กินตอนใกล้ตายจะฟื้นได้</p>
+           ${!s.hasWeapon ? '<p>🗡️ <strong>ดาบเก่าของอัศวินผู้ล่วงลับ</strong> — "ในเมื่อเจ้ามามือเปล่า เอานี่ไป"</p>' : ''}
+           <p>แล้วกระซิบบอก<strong>จุดอ่อนของมังกร</strong> — <em>"โวรัคซ์มี<strong>เกล็ดอ่อนใต้คอซ้าย</strong> เฉพาะตอนมันพ่นไฟ"</em></p>
+           <p>เขาเงียบไปครู่หนึ่ง สายตามองไกล แล้วพูดเสียงต่ำ:</p>
+           <p><em>"แต่ถ้าเจ้าต้องการชนะอย่างแท้จริง... ฟังตำนานนี้ไว้"</em></p>
+           <p><em>"มังกรเงาเหมือนโวรัคซ์มีจุดอ่อนสามอย่าง — <strong>แสงจันทร์</strong>, <strong>ไฟศักดิ์สิทธิ์</strong>, และ <strong>ความจริง</strong>"</em></p>
+           <p><em>"🌙 <strong>หินดวงจันทร์</strong> ซ่อนอยู่ในถ้ำค้างคาวทางตะวันตกของบ้านข้า"</em></p>
+           <p><em>"🪶 <strong>ขนนกฟีนิกซ์</strong> อยู่ในรังบนยอดเขาดำหน้าปราสาทมังกร"</em></p>
+           <p><em>"📜 และ <strong>ความจริง</strong>... อาจอยู่ที่ไหนสักแห่งในปราสาทโวรัคซ์เอง"</em></p>`,
+    choices: [
+      { text: '🌙 ไปหาหินดวงจันทร์ในถ้ำ', next: 'moonstone_cave', effect: (s) => ({ gold: 50, hasAntidote: true, knowsWeakness: true, knowsLegend: true, hasWeapon: !s.hasWeapon ? true : false, honor: 15 }) },
+      { text: '🙏 ขอบคุณ — ตรงไปปราสาทเลย', next: 'forest_exit', effect: (s) => ({ gold: 50, hasAntidote: true, knowsWeakness: true, knowsLegend: true, hasWeapon: !s.hasWeapon ? true : false, honor: 15 }) },
+    ]
+  },
+
+  // ---- ภารกิจรอง: หินดวงจันทร์ ----
+  moonstone_cave: {
+    chapter: 2,
+    location: '🦇 ถ้ำค้างคาว',
+    art: '🦇',
+    text: (s) => `<p>คุณเดินไปทางตะวันตกประมาณหนึ่งชั่วโมง เจอปากถ้ำที่มีค้างคาวบินวนรอบ — เสียงร้องดังเหมือนเป็นภาษา</p>
+           ${s.lilyWithYou ? '<p>ลิลิหยุดและกระซิบ <em>"ค้างคาวพวกนี้ฟังคน... ฉันเคยอ่านเจอ"</em></p>' : ''}
+           <p>กลางถ้ำ มี<strong>ค้างคาวยักษ์ตาบอด</strong>ขนาดเท่าวัว นั่งอยู่บนหินใหญ่ — มีหินเรืองแสงสีขาวที่คอมัน</p>
+           <p><em>"มนุษย์... เจ้ามาเอาอะไร?"</em> เสียงทุ้มจากค้างคาว</p>`,
+    choices: [
+      { text: '🤝 ขอหินดวงจันทร์อย่างนอบน้อม', next: 'moonstone_negotiate', effect: { honor: 5 } },
+      { text: '⚔️ บุกชิงหิน', condition: (s) => s.hasWeapon, next: 'moonstone_fight', effect: { honor: -10 } },
+      { text: '🏃 ออกจากถ้ำ — กลัวเกินไป', next: 'forest_exit' },
+    ]
+  },
+
+  moonstone_negotiate: {
+    chapter: 2,
+    location: '🦇 ภายในถ้ำ',
+    art: '💬',
+    text: `<p>ค้างคาวเอียงหัวฟัง <em>"เจ้าจะเอาหินไปทำอะไร?"</em></p>
+           <p>คุณเล่าเรื่องโวรัคซ์ เรื่องเจ้าหญิง เรื่องที่พ่อมดส่งมา</p>
+           <p>ค้างคาวเงียบนาน แล้วก้มหัว <em>"โวรัคซ์ฆ่าฝูงของข้าเมื่อสามปีก่อน... ถ้าเจ้าจะล้มมันได้ ข้าจะให้"</em></p>
+           <p>แต่มันมีเงื่อนไข — <em>"งูพิษมาทำรังบนเพดานถ้ำ กินลูกค้างคาวข้าทุกคืน เจ้าช่วยกำจัดได้ไหม?"</em></p>`,
+    choices: [
+      { text: '⚔️ ช่วยกำจัดงูพิษ', condition: (s) => s.hasWeapon, next: 'snake_battle', effect: { hp: -15 } },
+      { text: '🪨 ใช้หินขว้างไล่งู (ไม่มีอาวุธ)', condition: (s) => !s.hasWeapon, next: 'snake_scare', effect: { hp: -25 } },
+      { text: '😔 ขอโทษ — ไม่ไหว', next: 'forest_exit', effect: { honor: -5 } },
+    ]
+  },
+
+  snake_battle: {
+    chapter: 2,
+    location: '🦇 เพดานถ้ำ',
+    art: '🐍',
+    text: (s) => `<p>คุณปีนผนังถ้ำขึ้นไปอย่างเงียบ พบรังงูพิษ 5-6 ตัวขดอยู่บนหิน</p>
+           ${s.lilyWithYou ? '<p>ลิลิยิงธนูจากด้านล่างเป็นการเบี่ยงเบนความสนใจ</p>' : ''}
+           <p>คุณฟันงูทีละตัวด้วยดาบ — มีตัวหนึ่งกัดคุณก่อนตาย คุณเลือดออกแต่ก็จบศึก</p>
+           <p>ค้างคาวยักษ์โบยบินลงมาขอบคุณ ปลดหินดวงจันทร์ที่คอให้คุณ</p>
+           <p><em>"จงใช้มันสาดแสงใส่โวรัคซ์ — มันจะอ่อนแอลงทันใด"</em></p>`,
+    choices: [
+      { text: '🙏 ขอบคุณและออกจากถ้ำ', next: 'forest_exit', effect: { hasMoonstone: true, honor: 10 } },
+    ]
+  },
+
+  snake_scare: {
+    chapter: 2,
+    location: '🦇 เพดานถ้ำ',
+    art: '🪨',
+    text: `<p>คุณปีนขึ้นไปและขว้างก้อนหินใส่รังงู — งูแตกตื่นกระจาย หลายตัวฉกใส่คุณ</p>
+           <p>คุณบาดเจ็บหนักจากพิษ แต่งูส่วนใหญ่หนีออกจากถ้ำไป</p>
+           <p>ค้างคาวยักษ์ดีใจมาก ยื่นหินดวงจันทร์ให้</p>
+           <p><em>"เจ้ากล้าหาญด้วยมือเปล่า — ข้าให้สิ่งนี้แก่เจ้า"</em></p>`,
+    choices: [
+      { text: '🙏 รับและออกจากถ้ำ', next: 'forest_exit', effect: { hasMoonstone: true, honor: 15 } },
+    ]
+  },
+
+  moonstone_fight: {
+    chapter: 2,
+    location: '🦇 ภายในถ้ำ',
+    art: '⚔️',
+    text: `<p>คุณกระโจนเข้าใส่ค้างคาวยักษ์ — มันร้องเสียงดัง ค้างคาวทั้งฝูงรุมโจมตี</p>
+           <p>คุณฟันได้แต่ก็เสียเลือดมาก ในที่สุดค้างคาวยักษ์ล้ม คุณคว้าหินดวงจันทร์</p>
+           <p>แต่ขณะออกจากถ้ำ ลูกค้างคาวตัวเล็กๆ มองคุณด้วยตาเสียใจ</p>
+           <p><em>คุณรู้สึกว่าได้ทำผิดอะไรบางอย่าง...</em></p>`,
+    choices: [
+      { text: '🌲 ออกจากถ้ำ', next: 'forest_exit', effect: { hasMoonstone: true, hp: -25, honor: -15 } },
+    ]
+  },
+
+  steal_box: {
+    chapter: 2,
+    location: '🏚️ บ้านร้าง',
+    art: '😈',
+    text: `<p>คุณเปิดกล่องไม้ของพ่อมด — แสงเขียวพวยพุ่งออกมา ภายในมีของอะไรบางอย่าง...</p>
+           <p>แต่ทันใดนั้น ชายแก่ลืมตา — ดวงตาแดงก่ำ <em>"เจ้า... ขโมยของจากคนใกล้ตาย!"</em></p>
+           <p>เขาสาปคุณก่อนสิ้นใจ — คุณรู้สึกหัวใจหนักอึ้ง พลังหายไปครึ่งหนึ่ง</p>
+           <p>ในกล่องมีแค่ <strong>ทอง 30 ชั่ง</strong> และจดหมายเก่าๆ ที่อ่านไม่ออก</p>`,
+    choices: [
+      { text: '🌲 หนีออกจากบ้าน', next: 'forest_exit', effect: { gold: 30, hp: -30, honor: -20 } },
+    ]
+  },
+
+  forest_trap: {
+    chapter: 2,
+    location: '🌲 ทางเดินป่า',
+    art: '⚠️',
+    text: (s) => `<p>คุณเดินอย่างระมัดระวัง แต่ก็ยังพลาดกับดักเวทมนตร์โบราณ — วงแสงสีม่วงล็อคเท้าไว้</p>
+           ${s.lilyWithYou ? '<p>ลิลิรีบเอามีดเซาะดินรอบกับดักจนคุณหลุดได้ — เสียเวลาแต่ไม่บาดเจ็บมาก</p>' : '<p>คุณดิ้นรนนานหนึ่งชั่วโมงกว่าจะหลุด เหนื่อยและเจ็บมาก</p>'}`,
+    choices: [
+      { text: '🏃 ออกจากป่า', next: 'forest_exit', effect: (s) => ({ hp: s.lilyWithYou ? -10 : -25 }) },
+    ]
+  },
+
+  forest_exit: {
+    chapter: 3,
+    location: '⛰️ เชิงเขาสีดำ',
+    art: '🏰',
+    text: (s) => `<p>คุณออกจากป่าและมองเห็น<strong>ปราสาทดำทะมึน</strong>บนยอดเขา</p>
+           <p>ท้องฟ้าแดงฉาน เมฆดำหมุนวนรอบหอคอย</p>
+           ${s.knowsLegend ? '<p>คุณนึกถึงคำของพ่อมด — <em>"ขนนกฟีนิกซ์อยู่ในรังบนยอดเขาดำหน้าปราสาท..."</em></p><p>คุณมองเห็น<strong>ยอดเขาแหลม</strong>ทางขวามือ มีรอยแสงสีส้มเรืองรองอยู่บนยอด</p>' : '<p>คุณสังเกตเห็นแสงสีส้มประหลาดเรืองรองบนยอดเขาทางขวา — แปลกตา</p>'}`,
+    choices: [
+      { text: '🏔️ ปีนเขาไปดูแสงนั้น', next: 'phoenix_mountain' },
+      { text: '⛰️ ตรงไปที่ประตูปราสาท', next: 'castle_gates' },
+    ]
+  },
+
+  // ---- ภารกิจรอง: ขนนกฟีนิกซ์ ----
+  phoenix_mountain: {
+    chapter: 3,
+    location: '🏔️ เชิงเขาแหลม',
+    art: '🏔️',
+    text: (s) => `<p>คุณปีนเขาขึ้นไป — หินคมและลื่น ลมแรง</p>
+           ${s.lilyWithYou ? '<p>ลิลิตามมาด้วย เธอคล่องแคล่วกว่าคุณมาก คอยช่วยจับมือคุณตอนข้ามผา</p>' : '<p>คุณปีนคนเดียว ลื่นล้มสองครั้ง</p>'}
+           <p>ขึ้นไปครึ่งทาง คุณเจอ<strong>นกฟีนิกซ์ตัวน้อย</strong>นอนอยู่บนพื้นหิน — ปีกหัก ขนไหม้</p>
+           <p>มันมองคุณด้วยตาวาว ไม่กลัว — แต่เจ็บปวด</p>`,
+    choices: [
+      { text: '🩹 ช่วยรักษาปีก', next: 'phoenix_heal', effect: { hp: -10, honor: 10 } },
+      { text: '🪶 ดึงขนไปเลย — ภารกิจสำคัญกว่า', next: 'phoenix_pluck', effect: { honor: -25 } },
+      { text: '🏃 เลย — ขึ้นไปดูรัง', next: 'phoenix_nest_empty' },
+    ]
+  },
+
+  phoenix_heal: {
+    chapter: 3,
+    location: '🏔️ เชิงเขาแหลม',
+    art: '🪶',
+    text: (s) => `<p>คุณค่อยๆ ดามปีกนกด้วยกิ่งไม้ ${s.lilyWithYou ? 'ลิลิเอาสมุนไพรพันแผล' : 'พันด้วยผ้าจากชายเสื้อตัวเอง'}</p>
+           <p>นกฟีนิกซ์ค่อยๆ ลุกขึ้น สั่นขน — <strong>แสงสีส้มทองพวยพุ่งออกมา</strong></p>
+           <p>มันก้มหัวให้คุณ แล้วโยนขนหางทองออกมาให้สามเส้น — <em>"เจ้าใจดี... จงรับสิ่งนี้ไว้"</em> (เสียงในใจคุณ)</p>
+           <p>นอกจากขน คุณยังรู้สึกร่างกายอบอุ่นและมีพลังขึ้น เหมือนได้พักผ่อน</p>`,
+    choices: [
+      { text: '🙏 ขอบคุณและลงเขา', next: 'castle_gates', effect: { hasFeather: true, hp: 30, honor: 15 } },
+    ]
+  },
+
+  phoenix_pluck: {
+    chapter: 3,
+    location: '🏔️ เชิงเขาแหลม',
+    art: '💔',
+    text: `<p>คุณกระชากขนหางทองของนก — มันร้องเจ็บปวด</p>
+           <p>ทันใดนั้น <strong>นกฟีนิกซ์ตัวแม่</strong>โผบินลงมาจากยอดเขา — ตาแดงฉาน พ่นไฟใส่คุณ!</p>
+           <p>คุณวิ่งหนีอย่างบ้าระห่ำ ขนตัวไหม้ ใบหน้าพอง</p>
+           <p>ในมือมีขนหางสีทองอยู่ — แต่ราคาที่จ่ายไปแพงมาก</p>`,
+    choices: [
+      { text: '🏃 ลงเขาหนีอย่างเจ็บปวด', next: 'castle_gates', effect: { hasFeather: true, hp: -40, honor: -30 } },
+    ]
+  },
+
+  phoenix_nest_empty: {
+    chapter: 3,
+    location: '🏔️ ยอดเขา',
+    art: '🏔️',
+    text: `<p>คุณปีนต่อจนถึงรังบนยอดเขา — ว่างเปล่า มีแต่เถ้าและซากกิ่งไม้</p>
+           <p>ดูเหมือนนกฟีนิกซ์ทุกตัวจะออกล่า — มีแค่ลูกที่บาดเจ็บที่คุณเดินผ่านมา</p>
+           <p>คุณรู้สึกผิด แต่ก็ลงเขาต่อไป</p>`,
+    choices: [
+      { text: '⛰️ ลงเขาไปปราสาท', next: 'castle_gates', effect: { honor: -5 } },
+    ]
+  },
+
+  // ============================================================
+  // บทที่ 3: ปราสาทมังกร
+  // ============================================================
+  castle_gates: {
+    chapter: 3,
+    location: '🏰 หน้าปราสาทมังกร',
+    art: '🏰',
+    text: (s) => `<p>ประตูปราสาทเปิดอยู่เหมือนรอคนมา ที่หน้าประตูมี<strong>ยักษ์เฝ้าประตูสองตัว</strong> หลับตาอยู่ — ไม่รู้หลับจริงหรือแกล้งทำ</p>
+           ${!s.hasWeapon ? '<p class="warning-text">⚠️ คุณไม่มีอาวุธ! การเผชิญหน้าโดยตรงคือการฆ่าตัวตาย</p>' : ''}`,
+    choices: [
+      { text: '🤫 แอบเข้าไปเงียบๆ', next: 'sneak_in', effect: { honor: -3 } },
+      { text: '⚔️ บุกตรง — สู้ยักษ์', condition: (s) => s.hasWeapon, next: 'bold_enter', effect: { honor: 5, hp: -20 } },
+      { text: '✊ บุกมือเปล่า — บ้าระห่ำ', condition: (s) => !s.hasWeapon, next: 'unarmed_charge' },
+      { text: '🗣️ คุยกับยักษ์', next: 'talk_to_giants' },
+    ]
+  },
+
+  unarmed_charge: {
+    chapter: 3,
+    location: '🏰 หน้าปราสาท',
+    art: '💀',
+    text: `<p>คุณกระโจนเข้าใส่ยักษ์มือเปล่า — มันลืมตา หัวเราะลั่น <em>"มนุษย์โง่!"</em></p>
+           <p>กระบองยักษ์ฟาดลงมา... โลกของคุณก็ดับลง</p>`,
+    choices: [
+      { text: '⚰️ ดูตอนจบ', next: 'ending_giant_death' },
+    ]
+  },
+
+  sneak_in: {
+    chapter: 3,
+    location: '🏰 ทางเดินมืด',
+    art: '🌑',
+    text: (s) => `<p>คุณแอบผ่านยักษ์ไปได้ ทางเดินมีเปลวไฟสีม่วง กลิ่นกำมะถันแรงจนแสบจมูก</p>
+           ${s.hasMoonstone ? '<p>🌙 หินดวงจันทร์ในกระเป๋าเรืองแสง — คุณเห็น<strong>หลุมกับดักลึก</strong>บนพื้นที่ปกติจะมองไม่เห็น เดินอ้อมได้ทันที</p>' : '<p class="warning-text">⚠️ พื้นมืดมาก คุณเกือบตกหลุมกับดัก!</p>'}
+           <p>คุณพบ<strong>ห้องขัง</strong> — เจ้าหญิงอาราเบลลาอยู่ข้างใน เธอแข็งแรงดี แต่ดูตกใจ</p>
+           <p><em>"คุณ?! คนเฝ้าประตู!? โวรัคซ์อยู่บนยอดหอคอย รออยู่..."</em></p>
+           ${s.knowsLegend ? '<p>คุณสังเกตเห็น<strong>ประตูเล็กลึกลับ</strong>หลังเจ้าหญิง — อาจเป็นห้องลับ</p>' : '<p>มีประตูเล็กแปลกๆ ในห้องขังหลังเจ้าหญิง คุณไม่แน่ใจว่ามันคืออะไร</p>'}`,
+    choices: (s) => {
+      const opts = [];
+      // ถ้าไม่มี moonstone ก็เสีย HP จากกับดัก
+      const trapDmg = s.hasMoonstone ? 0 : -15;
+      opts.push({ text: '🔍 ค้นประตูลึกลับ — อาจเจอความจริง', next: 'secret_chamber', effect: { hp: trapDmg } });
+      opts.push({ text: '🔓 ปลดกุญแจห้องขัง — พาหนีก่อน', next: 'escape_attempt', effect: { hp: trapDmg } });
+      opts.push({ text: '⬆️ ขึ้นหอคอย — เผชิญหน้ามังกร', next: 'dragon_tower', effect: { hp: trapDmg } });
+      return opts;
+    }
+  },
+
+  // ---- ภารกิจรอง: ห้องลับ + จดหมายความจริง ----
+  secret_chamber: {
+    chapter: 3,
+    location: '📜 ห้องลับใต้ปราสาท',
+    art: '📜',
+    text: (s) => `<p>คุณเปิดประตูเล็ก — มีบันไดวกลงสู่ห้องใต้ดิน ผนังเต็มไปด้วย<strong>หนังสือเก่าและแผนที่</strong></p>
+           <p>กลางห้องมี<strong>โต๊ะขนาดใหญ่</strong> — มีจดหมายเก่าจำนวนมากวางอยู่ บนสุดมีจดหมายตราของ<strong>ราชาแห่งอันเดอร์แฮม</strong></p>
+           <p>คุณเปิดอ่าน — มือสั่น</p>
+           <p><em>"ถึงนายพล: กำจัดลูกของโวรัคซ์ทุกตัวให้สิ้นซาก รังของมันที่หุบเขาเงา ห้ามให้รอดแม้แต่ตัวเดียว — เพราะเมื่อมันโต มันจะกลายเป็นภัยต่อราชอาณาจักร"</em></p>
+           <p><em>"ถ้าโวรัคซ์มาเรียกคืน บอกว่าเป็นพรานล่าสัตว์ทำ ไม่ใช่กองทัพหลวง"</em></p>
+           <p>คุณรู้สึกหนาวสันหลัง — <strong>ราชาเป็นคนเริ่มสงครามนี้</strong></p>
+           ${s.lilyWithYou ? '<p>ลิลิอ่านข้ามไหล่คุณ น้ำตาเริ่มไหล <em>"พ่อฉัน... พ่อบอกว่าราชาส่งพ่อไปปฏิบัติภารกิจลับ ก่อนหายตัวไป..."</em></p>' : ''}`,
+    choices: [
+      { text: '📜 พับจดหมายเก็บไว้ — กลับขึ้นไป', next: 'sneak_in_returned', effect: { hasLetter: true, knowsWeakness: true, honor: 10 } },
+    ]
+  },
+
+  // sneak_in ครั้งที่ 2 — หลังได้จดหมายแล้ว
+  sneak_in_returned: {
+    chapter: 3,
+    location: '🏰 กลับมาที่ห้องขัง',
+    art: '🔑',
+    text: `<p>คุณกลับขึ้นมายังห้องขัง เจ้าหญิงมองคุณด้วยสายตาคาดหวัง</p>
+           <p><em>"เจอ อะไรหรือเปล่า?"</em></p>
+           <p>คุณเอาจดหมายให้เธอดู — สีหน้าเธอเปลี่ยน</p>
+           <p><em>"พ่อ... ทำสิ่งนี้จริงๆ?"</em> เธอกระซิบ <em>"ฉันต้องรู้เรื่องนี้ ไปจัดการมังกรกัน — แต่ขอเสนอทางเลือกก่อน"</em></p>`,
+    choices: [
+      { text: '🔓 พาเจ้าหญิงหนีออกไปก่อน', next: 'escape_attempt' },
+      { text: '⬆️ ขึ้นหอคอยพร้อมจดหมาย', next: 'dragon_tower' },
+    ]
+  },
+
+  bold_enter: {
+    chapter: 3,
+    location: '🏰 ลานปราสาท',
+    art: '⚔️',
+    text: `<p>คุณเดินตรงผ่านยักษ์ — มันตื่นทันที งัดกระบองใส่</p>
+           <p>การต่อสู้สั้นแต่รุนแรง ดาบกิ้งก่าผ่าเกราะยักษ์ได้ คุณ<strong>บาดเจ็บ</strong> แต่ก็ทำให้ยักษ์ทั้งสองหมดสติ</p>
+           <p>เจ้าหญิงอาราเบลลาเห็นจากหน้าต่างและตะโกน <em>"ขึ้นมาเร็ว!"</em></p>`,
+    choices: [
+      { text: '⬆️ ขึ้นไปหาเจ้าหญิง', next: 'reach_princess', effect: { honor: 5 } },
+    ]
+  },
+
+  talk_to_giants: {
+    chapter: 3,
+    location: '🏰 หน้าประตู',
+    art: '🗣️',
+    text: `<p>คุณเดินเข้าไปและพูดดังๆ — <em>"สวัสดีครับ ผมมารับเจ้าหญิง"</em></p>
+           <p>ยักษ์ตัวซ้ายลืมตาขึ้น จ้องคุณ... แล้วก็หัวเราะลั่น</p>
+           <p><em>"มนุษย์กล้าดี! เราชอบความกล้า ไปเถอะ เราไม่สนมนุษย์บ้าๆ"</em></p>
+           <p>ยักษ์ทั้งสองเปิดทางให้คุณเดินผ่าน</p>`,
+    choices: [
+      { text: '🏰 เข้าปราสาท', next: 'sneak_in', effect: { honor: 10 } },
+    ]
+  },
+
+  reach_princess: {
+    chapter: 3,
+    location: '🏰 ห้องเจ้าหญิง',
+    art: '👸',
+    text: `<p>เจ้าหญิงอาราเบลลาดูโกรธมากกว่าดีใจ</p>
+           <p><em>"ทำไมต้องตีหัวยักษ์ด้วย?! มังกรบังคับให้พวกเขามาเฝ้านะ"</em></p>
+           <p>แล้วเธอก็เงียบลง รู้สึกผิดที่พูดไปงั้น</p>
+           <p><em>"ขอโทษ... ขอบคุณที่มา ไปสู้กับโวรัคซ์ไหม? มันจะตามมาอยู่ดี"</em></p>`,
+    choices: [
+      { text: '⚔️ ไปสู้ด้วยกัน', next: 'dragon_tower', effect: { honor: 5 } },
+      { text: '🏃 หนีออกไปก่อน', next: 'escape_attempt' },
+    ]
+  },
+
+  escape_attempt: {
+    chapter: 3,
+    location: '🏰 ปราสาท',
+    art: '🏃',
+    text: (s) => `<p>คุณปลดกุญแจห้องขัง เจ้าหญิงวิ่งออกมา ทั้งสองเริ่มหนีลงบันได</p>
+           <p>เสียงคำรามดังสนั่น — <strong>โวรัคซ์รู้แล้ว!</strong></p>
+           ${!s.hasMap && !s.lilyWithYou ? '<p class="warning-text">⚠️ ไม่มีแผนที่ ไม่มีไกด์ — การหนีในป่ากลางคืนคือฝันร้าย</p>' : ''}`,
+    choices: [
+      { text: '🏃 หนีต่อ', next: (s) => (s.hasMap || s.lilyWithYou) ? 'run_away_ending' : 'flee_lost_ending' },
+      { text: '⚔️ หันกลับสู้', next: 'dragon_tower' },
+    ]
+  },
+
+  // ============================================================
+  // บทที่ 4: เผชิญหน้ามังกร
+  // ============================================================
+  dragon_tower: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    art: '🐉',
+    text: (s) => {
+      const items = [];
+      if (s.hasMoonstone) items.push('🌙 หินดวงจันทร์');
+      if (s.hasFeather) items.push('🪶 ขนนกฟีนิกซ์');
+      if (s.hasLetter) items.push('📜 จดหมายลับ');
+      return `<p>คุณขึ้นบันไดเวียนหน้าหอคอย ทุกขั้นหนักขึ้น</p>
+           <p>เปิดประตู — โวรัคซ์นั่งอยู่กลางห้อง ตัวมันใหญ่จนเต็มห้อง เกล็ดดำมันวาวเหมือนถ่านหิน</p>
+           <p><em>"มนุษย์อีกคน..."</em> เสียงมันทุ้มและหนัก <em>"มาตายคนเดียวหรือ?"</em></p>
+           ${items.length ? `<p>คุณรู้สึกถึงพลังของสิ่งวิเศษในกระเป๋า: <strong>${items.join(' · ')}</strong></p>` : ''}
+           ${!s.hasWeapon ? '<p class="warning-text">⚠️ คุณไม่มีอาวุธสู้มังกร!</p>' : ''}
+           ${!s.knowsWeakness && s.hasWeapon ? '<p class="warning-text">⚠️ คุณไม่รู้จุดอ่อนของมังกร การต่อสู้จะเสี่ยงมาก</p>' : ''}`;
+    },
+    choices: (s) => {
+      const opts = [];
+      // ใช้จดหมาย — ทางลัดสู่ peaceful
+      if (s.hasLetter) {
+        opts.push({ text: '📜 ยื่นจดหมายให้มังกร — "ดูสิ่งนี้ก่อน"', next: 'dragon_letter_reveal' });
+      }
+      if (s.hasWeapon) {
+        opts.push({ text: '⚔️ จับดาบสู้ทันที', next: 'dragon_battle' });
+      } else {
+        opts.push({ text: '✊ บุกเข้าใส่มือเปล่า', next: 'ending_no_weapon' });
+      }
+      opts.push({ text: '🗣️ พูดคุยกับมังกรก่อน', next: 'dragon_talk' });
+      return opts;
+    }
+  },
+
+  // ---- ทางพิเศษ: ยื่นจดหมายให้มังกร ----
+  dragon_letter_reveal: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    art: '📜',
+    text: (s) => `<p>คุณยื่นจดหมายให้มังกรอย่างช้าๆ — มันรับมาด้วยกรงเล็บใหญ่ อ่านด้วยตาแดงฉาน</p>
+           <p>ห้องเงียบสนิท — ได้ยินแค่เสียงลมหายใจของมังกร</p>
+           <p>แล้วสิ่งที่ไม่มีใครคาดคิด — <strong>น้ำตามังกรไหล</strong></p>
+           <p><em>"ในที่สุด... ในที่สุดข้าก็มีหลักฐาน"</em></p>
+           <p><em>"เจ้ามนุษย์... ทำไมเจ้านำสิ่งนี้มาให้ข้า?"</em></p>
+           ${s.lilyWithYou ? '<p>ลิลิก้าวออกมาข้างคุณ <em>"เพราะพ่อฉันเป็นคนที่ราชาส่งไป — ฉันเชื่อว่าพ่อไม่ได้ตาย แค่หลบซ่อน"</em></p>' : ''}`,
+    choices: [
+      { text: '🕊️ "ฉันอยากให้สงครามนี้จบ"', next: 'peaceful_ending_truth', effect: { honor: 20 } },
+      { text: '⚔️ "แต่เจ้าก็ยังลักพาตัวเจ้าหญิง"', next: 'dragon_battle_after_letter' },
+    ]
+  },
+
+  dragon_battle_after_letter: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    art: '🐉',
+    text: `<p>มังกรถอนหายใจ <em>"เจ้าพูดถูก... ข้าเลือกผิด ข้าควรไปหาความจริงด้วยตัวเอง"</em></p>
+           <p><em>"ถ้าเจ้าจะให้ข้าตายเพื่อปลดเปลื้องความผิด ข้าจะไม่ขัดขืน"</em></p>
+           <p>มันยืนนิ่ง รอให้คุณตัดสินใจ</p>`,
+    choices: [
+      { text: '⚔️ ฟัน — ตามภารกิจ', condition: (s) => s.hasWeapon, next: 'dragon_mercy_kill', effect: { honor: -10 } },
+      { text: '🕊️ ปล่อยมัน — เลือกสันติภาพ', next: 'peaceful_ending_truth', effect: { honor: 25 } },
+    ]
+  },
+
+  dragon_mercy_kill: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    isEnding: true, endingType: 'neutral',
+    endingTitle: '⚔️ ความยุติธรรมที่ขมขื่น',
+    art: '🗡️',
+    text: `<p>มังกรไม่ขัดขืน คุณปักดาบเข้าใจกลางหัวใจมัน — มันยิ้มก่อนสิ้นใจ</p>
+           <p><em>"ขอบคุณ... ที่ทำให้ข้าได้ตายอย่างมีเกียรติ"</em></p>
+           <p>คุณกลับราชธานีพร้อมเจ้าหญิงและจดหมาย — เปิดเผยความจริงต่อหน้าศาล</p>
+           <p>ราชาถูกถอดถอน เจ้าหญิงครองราชย์แทน คุณได้ตำแหน่งใหญ่</p>
+           <p>แต่ทุกคืน คุณยังเห็นใบหน้ามังกรที่ยิ้มก่อนตายในความฝัน...</p>
+           <p><em>ความยุติธรรมไม่ได้แปลว่าหัวใจจะสบาย</em></p>`,
+  },
+
+  dragon_talk: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    art: '💬',
+    text: `<p><em>"ทำไมถึงลักพาตัวเจ้าหญิง?"</em> คุณถามตรง</p>
+           <p>มังกรหยุดนิ่ง — ไม่มีมนุษย์คนไหนถามมันแบบนี้มาก่อน</p>
+           <p><em>"ราชาเจ้าสั่งให้เข่นฆ่าลูกๆ ข้าทุกตัวเมื่อปีก่อน... ข้าแค่ต้องการต่อรอง"</em></p>
+           <p>คุณเริ่มเข้าใจ — สงครามนี้ซับซ้อนกว่าที่คิด</p>`,
+    choices: [
+      { text: '🤝 เสนอไกล่เกลี่ย — "ฉันจะบอกราชา"', condition: (s) => s.honor >= 20, next: 'peaceful_ending' },
+      { text: '🤝 เสนอไกล่เกลี่ย — "ฉันจะบอกราชา"', condition: (s) => s.honor < 20, next: 'dragon_distrust' },
+      { text: '⚔️ ไม่เชื่อมัน — สู้ต่อ', condition: (s) => s.hasWeapon, next: 'dragon_battle', effect: { honor: -5 } },
+      { text: '✊ ไม่เชื่อมัน — บุกมือเปล่า', condition: (s) => !s.hasWeapon, next: 'ending_no_weapon' },
+    ]
+  },
+
+  dragon_distrust: {
+    chapter: 4,
+    location: '🏰 หอคอยสูงสุด',
+    art: '🐉',
+    text: `<p>มังกรจ้องคุณนาน แล้วส่ายหัว</p>
+           <p><em>"เจ้าไม่ได้มาในนามของเกียรติยศ ข้าเห็นในตาเจ้า... เจ้าทำเพื่อทอง เพื่อยศ"</em></p>
+           <p><em>"ข้าไว้ใจมนุษย์แบบเจ้าไม่ได้"</em></p>
+           <p>มันพ่นไฟใส่ — คุณต้องสู้!</p>`,
+    choices: [
+      { text: '⚔️ สู้!', condition: (s) => s.hasWeapon, next: 'dragon_battle' },
+      { text: '✊ บุก!', condition: (s) => !s.hasWeapon, next: 'ending_no_weapon' },
+    ]
+  },
+
+  dragon_battle: {
+    chapter: 4,
+    location: '🔥 การต่อสู้กับโวรัคซ์',
+    art: '🐉',
+    text: (s) => `<p>โวรัคซ์พ่นไฟสีดำ คุณกลิ้งหลบ พื้นหินละลายที่คุณยืนอยู่เมื่อกี้</p>
+           ${s.lilyWithYou ? '<p>ลิลิยิงธนูจากด้านหลังมังกร เบนความสนใจ — ทำให้คุณมีโอกาส!</p>' : ''}
+           <p>การต่อสู้กินเวลานาน คุณบาดเจ็บ แต่ก็ทำให้มังกรเหนื่อย</p>
+           <p>โวรัคซ์เตรียมพ่นไฟครั้งใหญ่ — <strong>นี่คือจังหวะสุดท้าย</strong></p>`,
+    choices: (s) => {
+      const opts = [];
+      // ใช้สิ่งวิเศษ 3 ชิ้นรวมกัน → ending สูงสุด
+      if (s.hasMoonstone && s.hasFeather) {
+        opts.push({ text: '✨ ใช้ทั้งหินดวงจันทร์และขนฟีนิกซ์ — จู่โจมรวม', next: 'dragon_legend_victory', effect: { hp: -10 } });
+      }
+      if (s.hasMoonstone) {
+        opts.push({ text: '🌙 ขว้างหินดวงจันทร์ใส่มัน', next: 'dragon_moonstone', effect: { hp: -10 } });
+      }
+      if (s.hasFeather) {
+        opts.push({ text: '🪶 เคลือบดาบด้วยขนฟีนิกซ์ — ดาบติดไฟ', next: 'dragon_feather', effect: { hp: -15 } });
+      }
+      if (s.knowsWeakness) {
+        opts.push({ text: '🎯 ปักดาบที่เกล็ดใต้คอซ้ายตอนพ่นไฟ', next: 'dragon_victory', effect: { hp: -20 } });
+      }
+      opts.push({ text: '💪 บุกตรงๆ — ใช้พลังทั้งหมด', next: 'dragon_reckless', effect: { hp: -50 } });
+      if (s.hasAntidote) {
+        opts.push({ text: '🧪 กินยาแก้พิษก่อน แล้วบุก', next: 'dragon_with_antidote', effect: { hp: 30 } });
+      }
+      return opts;
+    }
+  },
+
+  // ---- ฉากใหม่: ใช้หินดวงจันทร์ ----
+  dragon_moonstone: {
+    chapter: 4,
+    location: '🔥 จุดสุดท้าย',
+    art: '🌙',
+    text: (s) => `<p>คุณควักหินดวงจันทร์ออกมา — มันเรืองแสงสีขาวเย็นทันที</p>
+           <p>โวรัคซ์เห็นแสง — <em>"ไม่... แสงนั้น..."</em></p>
+           <p>คุณขว้างหินใส่หัวมัน — <strong>เกล็ดดำเริ่มแตกร้าว เหมือนน้ำแข็งโดนตอก</strong></p>
+           <p>มังกรล้มลงคุกเข่า อ่อนแอลงทันใด</p>
+           ${s.hasWeapon ? '<p>คุณคว้าโอกาส ปักดาบลงไปที่หัวใจมัน — เร็วและเด็ดขาด</p>' : '<p>คุณวิ่งเข้าใส่ ทุบหัวมังกรด้วยหินก้อนใหญ่จนสิ้นใจ</p>'}
+           <p>ก่อนตาย มังกรกระซิบ <em>"ลูกๆ ของข้า..."</em></p>`,
+    choices: [
+      { text: '✅ ดูตอนจบ', next: (s) => s.lilyWithYou ? 'ending_true_hero' : 'ending_brave_victory' },
+    ]
+  },
+
+  // ---- ฉากใหม่: ใช้ขนนกฟีนิกซ์ ----
+  dragon_feather: {
+    chapter: 4,
+    location: '🔥 จุดสุดท้าย',
+    art: '🔥',
+    text: (s) => `<p>คุณดึงขนนกฟีนิกซ์ออกมา — มันลุกไหม้เป็นไฟทองทันทีที่สัมผัสอากาศ</p>
+           <p>คุณ${s.hasWeapon ? 'เคลือบดาบด้วยไฟทอง — ดาบลุกเป็นไฟศักดิ์สิทธิ์' : 'ขว้างขนเป็นลูกไฟเข้าใส่มัน'}</p>
+           <p>โวรัคซ์พ่นไฟสีดำเข้าตัวคุณ — <strong>แต่ไฟทองหักล้างกัน!</strong></p>
+           ${s.hasWeapon ? '<p>คุณพุ่งเข้าใส่ ดาบไฟทองผ่านเกล็ดดำเหมือนผ่านเนย ปักลงที่หัวใจมัน</p>' : '<p>ลูกไฟทองพุ่งเข้าปากเปิดของมังกร — ไฟเผามันจากด้านใน</p>'}
+           <p>มังกรคำราม ก่อนล้มลง — <em>"นกฟีนิกซ์... ตำนานมีจริง..."</em></p>`,
+    choices: [
+      { text: '✅ ดูตอนจบ', next: (s) => s.lilyWithYou ? 'ending_true_hero' : 'ending_brave_victory' },
+    ]
+  },
+
+  // ---- ฉากใหม่: ใช้ทั้งสองรวมกัน → ending สูงสุด ----
+  dragon_legend_victory: {
+    chapter: 4,
+    location: '🌟 ตำนานสามสิ่ง',
+    art: '✨',
+    text: (s) => `<p>คุณควักหินดวงจันทร์ในมือซ้าย — แสงเย็นพวยพุ่ง</p>
+           <p>มืออื่นจับขนฟีนิกซ์ — ไฟทองลุกไหม้</p>
+           <p>โวรัคซ์เห็น<strong>ทั้งสองสิ่งพร้อมกัน</strong> — <em>"เป็นไปไม่ได้... ตำนานทั้งสามอย่าง..."</em></p>
+           ${s.lilyWithYou ? '<p>ลิลิวิ่งมาข้างคุณ — เธอจำคำของพ่อมดได้ <em>"แสงและไฟพร้อมกัน — มังกรเงาต้านไม่ได้!"</em></p>' : ''}
+           <p>คุณยกหินดวงจันทร์ขึ้น แสงสาดเต็มห้อง — เกล็ดมังกรร่วงเป็นเศษ</p>
+           <p>${s.hasWeapon ? 'แล้วเคลือบดาบด้วยไฟฟีนิกซ์ ปักลงที่หัวใจมังกรเปลือยเปล่า' : 'แล้วขว้างขนติดไฟใส่ — เผาหัวใจที่ไม่มีเกล็ดปกป้องแล้ว'}</p>
+           <p>โวรัคซ์ล้มลงอย่างช้าๆ — ไม่ใช่ด้วยความเจ็บปวด แต่ด้วยความโล่งใจ</p>
+           <p><em>"ในที่สุด... ข้าก็พบมนุษย์ที่คู่ควรกับตำนาน..."</em></p>`,
+    choices: [
+      { text: '✅ ดูตอนจบ', next: 'ending_legendary_hero' },
+    ]
+  },
+
+  dragon_victory: {
+    chapter: 4,
+    location: '🔥 จุดสุดท้าย',
+    art: '⚡',
+    text: (s) => `<p>คุณรู้จุดอ่อน — รอจังหวะที่มันพ่นไฟแล้วพุ่งเข้าใส่ ดาบกิ้งก่าปักทะลุเกล็ดใต้คอซ้ายอย่างเที่ยงตรง</p>
+           <p>โวรัคซ์สะดุ้ง คำรามดังสะเทือนปราสาท แล้วล้มลง</p>
+           <p>ก่อนหมดแรง มันกระซิบ — <em>"บอกราชา... ลูกๆ ของข้า..."</em></p>
+           ${s.lilyWithYou ? '<p>ลิลิรีบวิ่งมาดู ตาเธอเป็นประกาย <em>"พ่อ! ฉันได้ยินเสียงพ่อในห้องใต้ดิน!"</em></p>' : ''}`,
+    choices: [
+      { text: '✅ ดูตอนจบ', next: (s) => s.lilyWithYou ? 'ending_true_hero' : 'ending_brave_victory' },
+    ]
+  },
+
+  dragon_reckless: {
+    chapter: 4,
+    location: '🔥 จุดสุดท้าย',
+    art: '💥',
+    text: (s) => {
+      // ถ้าไม่รู้จุดอ่อน HP เหลือต้องสูงมากถึงรอด
+      if (state.hp <= 0) {
+        return `<p>คุณบุกเข้าใส่ด้วยพลังทั้งหมด ดาบฟันถูกเกล็ดแข็ง — เด้งกลับ!</p>
+                <p>มังกรงับคุณ — ทุกอย่างมืดสนิท</p>`;
+      }
+      return `<p>คุณบุกตรงๆ ด้วยพลังที่เหลือ ฟันสุ่มสี่สุ่มห้า</p>
+              <p>หลังการต่อสู้ที่ยาวนาน คุณบาดเจ็บสาหัส — แต่บังเอิญดาบเข้าตาข้างซ้ายของมังกร</p>
+              <p>มันคำรามและล้มลงด้วยเลือดที่ไหลไม่หยุด คุณก็เกือบล้ม...</p>`;
+    },
+    choices: [
+      { text: '✅ ดูตอนจบ', next: (s) => s.hp <= 0 ? 'ending_dragon_defeat' : 'ending_brave_victory' },
+    ]
+  },
+
+  dragon_with_antidote: {
+    chapter: 4,
+    location: '🔥 จุดสุดท้าย',
+    art: '🧪',
+    text: (s) => `<p>คุณกินยาแก้พิษมังกรของพ่อมด — แผลที่ถูกพ่นไฟค่อยๆ หาย พลังกลับมา</p>
+           ${s.knowsWeakness ? '<p>รู้จุดอ่อน + ฟื้นพลัง — คุณรอจังหวะที่ดี ปักดาบเข้าเกล็ดใต้คอซ้ายมังกร</p>' : '<p>คุณบุกตรงๆ ด้วยพลังเต็มที่ ฟันโดนตามังกรโดยบังเอิญ</p>'}
+           <p>โวรัคซ์ล้มลง — ก่อนสิ้นใจกระซิบ <em>"ลูกๆ ของข้า..."</em></p>`,
+    choices: [
+      { text: '✅ ดูตอนจบ', next: (s) => s.lilyWithYou ? 'ending_true_hero' : 'ending_brave_victory' },
+    ]
+  },
+
+  // ============================================================
+  // ENDINGS — ตอนจบทั้งหมด
+  // ============================================================
+  ending_coward: {
+    chapter: 1,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '🚪 ชีวิตที่เลือกแล้ว',
+    art: '🚪',
+    text: `<p>คุณเดินออกจากบัลลังก์ กลับไปที่ประตูเฝ้ายาม ชีวิตก็ดำเนินต่อตามปกติ</p>
+           <p>สองอาทิตย์ต่อมา มีข่าวว่าเจ้าหญิงได้รับการช่วยเหลือจากอัศวินจากต่างแดน — ที่จริงเป็นข่าวลือ ไม่มีใครยืนยันได้</p>
+           <p>คุณนั่งเฝ้าประตูต่อไป พยักหน้าให้คนผ่านไปผ่านมา</p>
+           <p><em>บางทีการเลือกไม่ทำอะไรก็เป็นทางเลือกหนึ่ง... แต่ก็ไม่ใช่ทางที่ดี</em></p>`,
+  },
+
+  ending_lost_forest: {
+    chapter: 2,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '🌫️ หลงในป่าต้องห้าม',
+    art: '⚰️',
+    text: `<p>หนึ่งสัปดาห์ต่อมา พรานล่าสัตว์เจอร่างของคุณอยู่ใต้ต้นไม้ใหญ่ ขาดเสบียง พิษน้ำลึกในกระแสเลือด</p>
+           <p>เขาขุดหลุมฝังคุณข้างต้นไม้นั้น ไม่มีใครรู้ว่าคุณคือใคร</p>
+           <p>เจ้าหญิงอาราเบลลายังคงอยู่กับโวรัคซ์ ราชาส่งคนต่อไปอีกหลายคน — ทุกคนหายเข้าป่าเหมือนกัน</p>
+           <p><em>บางครั้งความกล้าอย่างเดียวไม่พอ — ต้องมีแผนด้วย</em></p>`,
+  },
+
+  ending_giant_death: {
+    chapter: 3,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '💀 ตายหน้าประตู',
+    art: '⚰️',
+    text: `<p>คุณนอนตายอยู่หน้าประตูปราสาทมังกร — มือเปล่าสู้ยักษ์ก็เป็นเช่นนี้</p>
+           <p>ยักษ์ทั้งสองมองศพของคุณ พยักหน้าให้กัน แล้วก็หลับตาต่อ</p>
+           <p><em>มันเป็นการเสียสละที่ไม่ได้ผลลัพธ์อะไร</em></p>`,
+  },
+
+  flee_lost_ending: {
+    chapter: 4,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '🌫️ หนีหายในป่ามืด',
+    art: '⚰️',
+    text: `<p>คุณกับเจ้าหญิงวิ่งออกปราสาท แต่กลางคืนในป่าต้องห้าม ไม่มีแผนที่ ไม่มีไกด์...</p>
+           <p>พวกคุณเดินวนซ้ำที่เดิม โวรัคซ์บินตามได้ทัน</p>
+           <p>เจ้าหญิงโดนจับกลับ คุณรอดมาคนเดียวด้วยความผิดที่จะติดตามไปทั้งชีวิต</p>
+           <p><em>ความกล้าโดยไม่มีเตรียมตัว = ความล้มเหลว</em></p>`,
+  },
+
+  ending_no_weapon: {
+    chapter: 4,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '💀 ไม่มีอาวุธ ไม่มีโอกาส',
+    art: '🔥',
+    text: `<p>คุณกระโจนเข้าใส่โวรัคซ์ด้วยมือเปล่า — มันเปิดปากกว้าง</p>
+           <p>ไฟสีดำพุ่งออกมาเต็มแรง คุณไม่มีโอกาสแม้จะร้องเสียงเดียว</p>
+           <p>เจ้าหญิงเห็นทุกอย่างจากห้องขัง น้ำตาเธอไหลแต่เธอจดจำคุณไว้ — <em>"คนเฝ้าประตูที่กล้าหาญที่สุด"</em></p>
+           <p><em>แต่ความกล้าโดยไม่มีเครื่องมือ คือการฆ่าตัวตาย</em></p>`,
+  },
+
+  ending_dragon_defeat: {
+    chapter: 4,
+    isEnding: true, endingType: 'bad',
+    endingTitle: '💀 ฮีโร่ที่ยังไม่พร้อม',
+    art: '⚰️',
+    text: `<p>คุณสู้ได้กล้าหาญ แต่ไม่รู้จุดอ่อนของมังกร — ดาบฟันถูกเกล็ดแข็ง เด้งกลับ</p>
+           <p>โวรัคซ์งับคุณด้วยฟันแหลม โลกของคุณดับไป</p>
+           <p>เรื่องราวของคุณถูกเล่าขานในฐานะนักสู้ผู้เสียสละ ไม่ใช่วีรบุรุษ</p>
+           <p><em>บางครั้งความกล้ายังไม่พอ — ความรู้สำคัญไม่แพ้กัน</em></p>`,
+  },
+
+  run_away_ending: {
+    chapter: 4,
+    isEnding: true, endingType: 'neutral',
+    endingTitle: '🌅 นักวิ่งผู้รอดชีวิต',
+    art: '🌅',
+    text: `<p>คุณและเจ้าหญิงวิ่งออกจากปราสาท ข้ามป่ากลับถึงราชธานีในยามรุ่งอรุณ</p>
+           <p>ราชาดีใจมากที่เห็นลูกสาว แต่โวรัคซ์ยังมีชีวิตอยู่... ปัญหายังไม่จบ</p>
+           <p>คุณได้ทอง 500 ชั่งตามสัญญา แต่ในใจรู้ว่านี่ไม่ใช่การจบที่แท้จริง</p>
+           <p>คืนนั้นคุณนอนไม่หลับ — คำของมังกรยังก้องในหัว <em>"ลูกๆ ของข้า..."</em></p>`,
+  },
+
+  peaceful_ending: {
+    chapter: 4,
+    isEnding: true, endingType: 'good',
+    endingTitle: '✨ สันติภาพผู้ถูกเลือก',
+    art: '🕊️',
+    text: `<p>โวรัคซ์เชื่อในเกียรติยศของคุณ — มันปล่อยเจ้าหญิง คุณกลับราชธานีพร้อมรายงานความจริงให้ราชาฟัง</p>
+           <p>ราชาโกรธในตอนแรก แต่ท้ายที่สุดก็ยอมรับ — มีการเจรจาสันติภาพระหว่างมนุษย์และมังกร ลูกๆ ของมังกรที่หนีไปได้รับการคุ้มครอง</p>
+           <p>เจ้าหญิงอาราเบลลาก้าวออกมาจับมือคุณต่อหน้าผู้คนทั้งราชธานี</p>
+           <p><em>"ราชาที่แท้จริงไม่ใช่คนที่ฆ่าศัตรูได้มากที่สุด แต่คือคนที่สร้างศัตรูน้อยที่สุด"</em></p>`,
+  },
+
+  ending_brave_victory: {
+    chapter: 4,
+    isEnding: true, endingType: 'good',
+    endingTitle: '⚔️ วีรบุรุษแห่งอันเดอร์แฮม',
+    art: '🏆',
+    text: `<p>คุณสังหารโวรัคซ์ได้สำเร็จ ด้วยบาดแผลและความเหนื่อยล้า คุณอุ้มเจ้าหญิงออกจากปราสาท</p>
+           <p>ราชาโห่ร้องและมอบตำแหน่ง<strong>อัศวินผู้พิทักษ์</strong>ให้คุณในพิธีใหญ่</p>
+           <p>แต่คุณยังจำคำสุดท้ายของมังกรได้ไม่เคยลืม — <em>"ลูกๆ ของข้า..."</em></p>
+           <p>ชัยชนะนี้ยิ่งใหญ่ แต่หัวใจยังหนักอยู่บ้าง</p>`,
+  },
+
+  // ---- ENDING ใหม่: peaceful ที่ได้จากจดหมาย ----
+  peaceful_ending_truth: {
+    chapter: 4,
+    isEnding: true, endingType: 'good',
+    endingTitle: '🕊️ ความจริงที่หยุดสงคราม',
+    art: '📜',
+    text: `<p>คุณยื่นจดหมายให้มังกรอ่าน — เป็นครั้งแรกในชีวิตที่โวรัคซ์รู้ว่ามนุษย์ไม่ใช่ศัตรูทุกคน</p>
+           <p>มันปล่อยเจ้าหญิงพร้อมส่งคุณกลับด้วยตัวมันเอง — บินผ่านท้องฟ้ายามค่ำเหมือนเป็นเพื่อนเก่า</p>
+           <p>คุณนำจดหมายเปิดเผยต่อหน้าศาลใหญ่ ราชาถูกปลดจากบัลลังก์เพราะคำสั่งฆ่าล้างเผ่าพันธุ์</p>
+           <p>เจ้าหญิงอาราเบลลาขึ้นครองราชย์ — ลงนามสนธิสัญญาสันติภาพมนุษย์-มังกรเป็นครั้งแรกในประวัติศาสตร์</p>
+           <p>โวรัคซ์ได้กลับไปหาลูกๆ ที่ซ่อนตัวมานาน คุณได้รับบรรดาศักดิ์<strong>"ผู้นำสาส์น"</strong></p>
+           <p><em>ความจริงเป็นอาวุธที่ทรงพลังกว่าดาบใดๆ</em></p>`,
+  },
+
+  // ---- ENDING ใหม่: ตำนาน 3 สิ่ง (ending สูงสุด) ----
+  ending_legendary_hero: {
+    chapter: 4,
+    isEnding: true, endingType: 'good',
+    endingTitle: '🌟 วีรบุรุษแห่งตำนาน',
+    art: '👑',
+    text: (s) => `<p>คุณคือคนแรกในรอบพันปีที่รวบรวมสิ่งวิเศษทั้งสามได้ครบ — <strong>หินดวงจันทร์</strong>, <strong>ขนนกฟีนิกซ์</strong>, และ <strong>ความจริง</strong></p>
+           <p>เรื่องราวของคุณถูกบันทึกในตำราเวทมนตร์ — "วีรบุรุษผู้ทำสามสิ่งให้กลับมาในโลกอีกครั้ง"</p>
+           ${s.lilyWithYou ? '<p>ลิลิเจอพ่อของเธอที่ห้องใต้ดินปราสาทตามที่คาด — เขาถูกขังเพื่อปิดปาก</p>' : ''}
+           <p>คุณนำจดหมายเปิดเผยต่อราชสำนัก — ราชาสารภาพและสละบัลลังก์ ลูกๆ ของโวรัคซ์ที่หลบซ่อนได้กลับมาอยู่ในแผ่นดินอย่างสงบ</p>
+           <p>คุณแต่งงานกับเจ้าหญิงอาราเบลลา — ทั้งสองครองอาณาจักรร่วมกันโดยมี<strong>มังกรเป็นพันธมิตร</strong> ค้างคาวยักษ์เป็นยามรักษาความปลอดภัย และนกฟีนิกซ์บินวนรอบปราสาทเป็นสัญลักษณ์แห่งสันติ</p>
+           <p>กวีในร้านเหล้าทั่วราชอาณาจักรเริ่มร้องเพลงเดียวกัน:</p>
+           <p><em>"ครั้งหนึ่งมีทหารยามประตู ที่เลือกเดินเส้นทางที่ไม่มีใครเดินมาก่อน..."</em></p>
+           <p><em>...และนั่นคือเรื่องของคุณ</em></p>`,
+  },
+
+  ending_true_hero: {
+    chapter: 4,
+    isEnding: true, endingType: 'good',
+    endingTitle: '🌟 วีรบุรุษที่แท้จริง',
+    art: '🌟',
+    text: `<p>โวรัคซ์ล้มลง ลิลิวิ่งลงห้องใต้ดิน — เธอเจอ<strong>พ่อของเธอ</strong>ที่ถูกขังไว้ปีหนึ่งเต็ม ยังมีชีวิตอยู่</p>
+           <p>คุณ ลิลิ พ่อของลิลิ และเจ้าหญิงเดินทางกลับราชธานีด้วยกัน</p>
+           <p>คุณบอกราชาเรื่องลูกๆ ของมังกร — ท่านยอมจัดการเรื่องสงครามกับมังกรอื่นๆ ด้วยการเจรจาแทนการสู้</p>
+           <p>คุณได้แต่งงานกับเจ้าหญิง ลิลิเป็นเพื่อนสนิทตลอดชีวิต</p>
+           <p><em>วีรบุรุษที่แท้จริง — คือคนที่ช่วยทุกคนได้ระหว่างทาง ไม่ใช่แค่คนที่ฆ่าได้</em></p>`,
+  },
+
+};
+
+// ==================== ENGINE ====================
+let currentScene = 'start';
+
+function notify(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2200);
+}
+
+function applyEffect(effect) {
+  if (!effect) return;
+  // ถ้า effect เป็นฟังก์ชัน เรียกเพื่อรับ object
+  if (typeof effect === 'function') effect = effect(state);
+  if (!effect) return;
+  const msgs = [];
+  if (effect.hp) {
+    state.hp = Math.max(0, Math.min(100, state.hp + effect.hp));
+    msgs.push(effect.hp > 0 ? `❤️ HP +${effect.hp}` : `💔 HP ${effect.hp}`);
+  }
+  if (effect.honor) {
+    state.honor += effect.honor;
+    msgs.push(effect.honor > 0 ? `✨ เกียรติ +${effect.honor}` : `😔 เกียรติ ${effect.honor}`);
+  }
+  if (effect.gold) {
+    state.gold += effect.gold;
+    msgs.push(`💰 ทอง +${effect.gold}`);
+  }
+  if (effect.hasWeapon) { state.hasWeapon = true; msgs.push('⚔️ ได้ดาบ!'); }
+  if (effect.hasMap) { state.hasMap = true; msgs.push('🗺️ ได้แผนที่!'); }
+  if (effect.hasAntidote) { state.hasAntidote = true; msgs.push('🧪 ได้ยาแก้พิษ!'); }
+  if (effect.knowsWeakness) { state.knowsWeakness = true; msgs.push('🎯 รู้จุดอ่อนมังกร!'); }
+  if (effect.lilyWithYou) { state.lilyWithYou = true; msgs.push('👥 ลิลิร่วมเดินทาง!'); }
+  if (effect.savedTraveler) { state.savedTraveler = true; }
+  if (effect.hasMoonstone) { state.hasMoonstone = true; msgs.push('🌙 ได้หินดวงจันทร์!'); }
+  if (effect.hasFeather) { state.hasFeather = true; msgs.push('🪶 ได้ขนนกฟีนิกซ์!'); }
+  if (effect.hasLetter) { state.hasLetter = true; msgs.push('📜 ได้จดหมายลับ!'); }
+  if (effect.knowsLegend) { state.knowsLegend = true; }
+  if (msgs.length) notify(msgs.join('  '));
+}
+
+function updateStats() {
+  document.getElementById('stat-hp').textContent = state.hp;
+  document.getElementById('stat-honor').textContent = state.honor;
+  document.getElementById('stat-gold').textContent = state.gold;
+  document.getElementById('stat-chapter').textContent = `บทที่ ${state.chapter}`;
+
+  // อัปเดต items bar
+  const itemsBar = document.getElementById('items-bar');
+  if (itemsBar) {
+    const items = [];
+    if (state.hasWeapon) items.push('<span title="ดาบกิ้งก่า">⚔️</span>');
+    if (state.hasMap) items.push('<span title="แผนที่">🗺️</span>');
+    if (state.hasAntidote) items.push('<span title="ยาแก้พิษ">🧪</span>');
+    if (state.knowsWeakness) items.push('<span title="รู้จุดอ่อนมังกร">🎯</span>');
+    if (state.lilyWithYou) items.push('<span title="ลิลิร่วมทาง">👥</span>');
+    if (state.hasMoonstone) items.push('<span title="หินดวงจันทร์ — แสงจันทร์ทำลายเกราะมังกร">🌙</span>');
+    if (state.hasFeather) items.push('<span title="ขนนกฟีนิกซ์ — ไฟศักดิ์สิทธิ์">🪶</span>');
+    if (state.hasLetter) items.push('<span title="จดหมายลับของราชา — ความจริง">📜</span>');
+    itemsBar.innerHTML = items.length ? items.join(' ') : '<span style="opacity:0.3">ไม่มีไอเทม</span>';
+  }
+}
+
+function resolveValue(val) {
+  return typeof val === 'function' ? val(state) : val;
+}
+
+function goTo(sceneId) {
+  // resolve dynamic sceneId
+  if (typeof sceneId === 'function') sceneId = sceneId(state);
+
+  currentScene = sceneId;
+  const scene = scenes[sceneId];
+  if (!scene) {
+    console.error('Scene not found:', sceneId);
+    return;
+  }
+
+  // เช็คตายระหว่างทาง
+  if (state.hp <= 0 && !scene.isEnding) {
+    return goTo('ending_dragon_defeat');
+  }
+
+  state.chapter = scene.chapter || state.chapter;
+  updateStats();
+
+  // เปลี่ยนเพลงตามฉาก
+  music.playTrack(getTrackFor(scene, sceneId));
+
+  renderScene(scene);
+}
+
+function renderScene(scene) {
+  const container = document.getElementById('scene');
+  container.innerHTML = '';
+
+  // Location
+  if (scene.location) {
+    const loc = document.createElement('div');
+    loc.className = 'scene-location';
+    loc.textContent = resolveValue(scene.location);
+    container.appendChild(loc);
+  }
+
+  // Art
+  if (scene.art) {
+    const art = document.createElement('div');
+    art.className = 'scene-art';
+    art.textContent = resolveValue(scene.art);
+    container.appendChild(art);
+  }
+
+  // Ending
+  if (scene.isEnding) {
+    const box = document.createElement('div');
+    box.className = 'ending-box';
+    const title = document.createElement('div');
+    title.className = `ending-title ${scene.endingType}`;
+    title.textContent = scene.endingTitle;
+    const desc = document.createElement('div');
+    desc.className = 'ending-desc';
+    desc.innerHTML = resolveValue(scene.text);
+    const statsDiv = document.createElement('div');
+    statsDiv.style.cssText = 'margin-bottom:24px;font-size:13px;color:rgba(245,230,200,0.6);';
+    statsDiv.innerHTML = `เกียรติ: <span style="color:var(--gold)">${state.honor}</span> &nbsp;|&nbsp; ทอง: <span style="color:var(--gold)">${state.gold}</span> &nbsp;|&nbsp; HP: <span style="color:var(--gold)">${state.hp}</span>`;
+
+    // นับ achievement
+    const achievements = [];
+    if (state.savedTraveler) achievements.push('🤝 ช่วยคนแปลกหน้า');
+    if (state.lilyWithYou) achievements.push('👥 มีเพื่อนร่วมทาง');
+    if (state.knowsWeakness) achievements.push('🎯 ค้นพบจุดอ่อนศัตรู');
+    if (state.hasWeapon && state.hasMap) achievements.push('⚖️ เตรียมตัวพร้อม');
+    if (state.hasMoonstone) achievements.push('🌙 ผู้พิทักษ์ค้างคาว');
+    if (state.hasFeather) achievements.push('🪶 มิตรของฟีนิกซ์');
+    if (state.hasLetter) achievements.push('📜 ผู้ค้นพบความจริง');
+    const legendCount = [state.hasMoonstone, state.hasFeather, state.hasLetter].filter(Boolean).length;
+    if (legendCount === 3) achievements.push('✨ <strong>ครบสามตำนาน!</strong>');
+    const achDiv = document.createElement('div');
+    achDiv.style.cssText = 'margin-bottom:24px;font-size:12px;color:rgba(201,168,76,0.7);';
+    if (achievements.length) {
+      achDiv.innerHTML = '<div style="margin-bottom:6px;letter-spacing:0.2em;font-size:10px;text-transform:uppercase;color:rgba(201,168,76,0.5);">— ความสำเร็จ —</div>' + achievements.join(' · ');
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'restart-btn';
+    btn.textContent = '▶ เริ่มใหม่อีกครั้ง';
+    btn.onclick = () => {
+      state = { ...initialState };
+      goTo('start');
+    };
+    box.appendChild(title);
+    box.appendChild(desc);
+    box.appendChild(statsDiv);
+    if (achievements.length) box.appendChild(achDiv);
+    box.appendChild(btn);
+    container.appendChild(box);
+    return;
+  }
+
+  // Story box
+  const storyBox = document.createElement('div');
+  storyBox.className = 'story-box';
+  const storyText = document.createElement('div');
+  storyText.className = 'story-text';
+  storyText.innerHTML = resolveValue(scene.text);
+  storyBox.appendChild(storyText);
+  container.appendChild(storyBox);
+
+  // Divider
+  const div = document.createElement('div');
+  div.className = 'divider';
+  container.appendChild(div);
+
+  // Choices
+  const rawChoices = resolveValue(scene.choices);
+  if (rawChoices && rawChoices.length) {
+    // กรองด้วย condition
+    const visibleChoices = rawChoices.filter(c => !c.condition || c.condition(state));
+
+    if (visibleChoices.length) {
+      const choicesBox = document.createElement('div');
+      choicesBox.className = 'choices-box';
+      const label = document.createElement('div');
+      label.className = 'choice-label';
+      label.textContent = '— เลือกการกระทำ —';
+      choicesBox.appendChild(label);
+
+      visibleChoices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        if (choice.text.includes('💀') || choice.text.includes('❌') || choice.text.includes('หนี') || choice.text.includes('บุก')) {
+          btn.classList.add('danger');
+        }
+        btn.innerHTML = choice.text;
+        btn.onclick = () => {
+          applyEffect(choice.effect);
+          setTimeout(() => goTo(choice.next), 180);
+        };
+        choicesBox.appendChild(btn);
+      });
+      container.appendChild(choicesBox);
+    }
+  }
+
+  // Progress dots
+  const dots = document.createElement('div');
+  dots.className = 'progress-dots';
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i <= state.chapter ? ' active' : '');
+    dots.appendChild(dot);
+  }
+  container.appendChild(dots);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== START ====================
+let firstInteraction = false;
+
+function unlockAudio() {
+  if (firstInteraction) return;
+  firstInteraction = true;
+  music.init();
+  // เริ่มเพลง track แรกจากฉากเริ่มต้น
+  const startScene = scenes[currentScene];
+  if (startScene) music.playTrack(getTrackFor(startScene, currentScene));
+  updateMusicBtn();
+}
+
+document.getElementById('music-toggle').addEventListener('click', (e) => {
+  e.stopPropagation();
+  unlockAudio();
+  music.setMuted(!music.isMuted());
+  updateMusicBtn();
+});
+
+// กด M เพื่อปิด/เปิดเพลง
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'm' || e.key === 'M') {
+    document.getElementById('music-toggle').click();
+  }
+});
+
+// คลิกแรกที่ไหนก็ได้ → ปลดล็อก audio context
+document.addEventListener('click', unlockAudio, { once: true });
+
+goTo('start');
+</script>
+</body>
+</html>
